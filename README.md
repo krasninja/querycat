@@ -48,6 +48,7 @@ QueryCat is a command line tool that lets you use SQL to query CSV, JSON, XML an
 - **Outputs:** text table, CSV, TSV, JSON, XML.
 - **Scripting:** [variables](https://querycat.readthedocs.io/en/latest/commands/declare/), `IF`, `INSERT`, `UPDATE`, `DELETE`.
 - **Web UI, REST API** and a simple file server with partial request support - see [web server](https://querycat.readthedocs.io/en/latest/features/web-server/).
+- **MCP** server that you can use in your AI agent.
 - **.NET library:** query .NET objects in your app; [AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot) friendly.
 
 ## Installation
