@@ -69,6 +69,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubus
 
 Installs `qcat` and `qcat-plugins-proxy` from the [latest release](https://github.com/krasninja/querycat/releases/latest): on Linux/macOS to `/usr/local/bin` when run as root, otherwise to `~/.local/bin`; on Windows to `%ProgramFiles%\QueryCat` when elevated, otherwise to `%LOCALAPPDATA%\Programs\QueryCat`. Set `QCAT_INSTALL_DIR` to choose another directory; re-running upgrades in place.
 
+To uninstall, run the matching script. Set `QCAT_PURGE=1` to also remove configuration, installed plugins and caches.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/krasninja/querycat/main/scripts/uninstall.sh | bash
+```
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/krasninja/querycat/main/scripts/uninstall.ps1 | iex"
+```
+
 ### Prebuilt Binary
 
 Grab the single binary for your platform from the [latest release](https://github.com/krasninja/querycat/releases/latest), unpack it and run - no runtime or dependencies required. Builds are published for Linux (x64/arm64), macOS (x64/arm64) and Windows (x64).
