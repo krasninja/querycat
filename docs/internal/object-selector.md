@@ -21,6 +21,12 @@ The `IObjectSelector` has selector methods that are called on object expression 
 
 On every step (except 1) you should return the token, which includes next object and optional property info. If null is returned - stop iteration and return NULL as result.
 
+`DefaultObjectSelector` has the following options:
+
+- `CaseInsensitivePropertyName` - ignore case when resolving a property by name.
+- `ThrowIfPropertyNotFound` - throw `CannotFindIdentifierException` instead of returning NULL if a property cannot be found by name.
+- `ThrowIfIndexNotFound` - throw `CannotFindIdentifierException` instead of returning NULL if an item cannot be found by index (index is out of range, key is not in dictionary, etc).
+
 ## Filter Expressions
 
 You can define filter expressions on lists and dictionaries using JSON Path-like syntax: `users[?@.Name = 'Lena'][0].Phone`. Implementation details are below.

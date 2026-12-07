@@ -1,4 +1,5 @@
 using Xunit;
+using QueryCat.Backend.Commands;
 using QueryCat.Backend.Core.Execution;
 using QueryCat.Backend.Execution;
 
@@ -114,5 +115,81 @@ public class DefaultObjectSelectorTests
 
         // Assert.
         Assert.Equal(13, target["item2"]);
+    }
+
+    [Fact]
+    public async Task SelectByProperty_UnknownProperty_ShouldReturnNull()
+    {
+        // Arrange.
+        var context = new ObjectSelectorContext("test");
+
+        // Act.
+        var token = await _selector.SelectByPropertyAsync(context, "Unknown", TestContext.Current.CancellationToken);
+
+        // Assert.
+        Assert.Null(token);
+    }
+
+    [Fact]
+    public async Task SelectByProperty_UnknownPropertyWithThrowIfPropertyNotFound_ShouldThrow()
+    {
+        // Arrange.
+        var selector = new DefaultObjectSelector { ThrowIfPropertyNotFound = true };
+        var context = new ObjectSelectorContext("test");
+
+        // Act & Assert.
+        await Assert.ThrowsAsync<CannotFindIdentifierException>(async () =>
+            await selector.SelectByPropertyAsync(context, "Unknown", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task SelectByProperty_ExistingPropertyWithThrowIfPropertyNotFound_ShouldReturnValue()
+    {
+        // Arrange.
+        var selector = new DefaultObjectSelector { ThrowIfPropertyNotFound = true };
+        var context = new ObjectSelectorContext("test");
+
+        // Act.
+        var token = (await selector.SelectByPropertyAsync(context, "Length", TestContext.Current.CancellationToken))!.Value;
+
+        // Assert.
+        Assert.Equal(4, token.Value);
+    }
+
+    [Fact]
+    public async Task SelectByIndex_OutOfRange_ShouldReturnNull()
+    {
+        // Arrange.
+        var context = new ObjectSelectorContext(new[] { 1, 2, 3 });
+
+        // Act.
+        var token = await _selector.SelectByIndexAsync(context, [5], TestContext.Current.CancellationToken);
+
+        // Assert.
+        Assert.Null(token);
+    }
+
+    [Fact]
+    public async Task SelectByIndex_OutOfRangeWithThrowIfIndexNotFound_ShouldThrow()
+    {
+        // Arrange.
+        var selector = new DefaultObjectSelector { ThrowIfIndexNotFound = true };
+        var context = new ObjectSelectorContext(new[] { 1, 2, 3 });
+
+        // Act & Assert.
+        await Assert.ThrowsAsync<CannotFindIdentifierException>(async () =>
+            await selector.SelectByIndexAsync(context, [5], TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task SelectByIndex_MissingDictionaryKeyWithThrowIfIndexNotFound_ShouldThrow()
+    {
+        // Arrange.
+        var selector = new DefaultObjectSelector { ThrowIfIndexNotFound = true };
+        var context = new ObjectSelectorContext(new Dictionary<string, int> { ["item1"] = 10 });
+
+        // Act & Assert.
+        await Assert.ThrowsAsync<CannotFindIdentifierException>(async () =>
+            await selector.SelectByIndexAsync(context, ["item2"], TestContext.Current.CancellationToken));
     }
 }

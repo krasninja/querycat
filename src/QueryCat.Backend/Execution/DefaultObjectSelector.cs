@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
+using QueryCat.Backend.Commands;
 using QueryCat.Backend.Core.Execution;
 
 namespace QueryCat.Backend.Execution;
@@ -24,6 +25,18 @@ public class DefaultObjectSelector : IObjectSelector
     /// Ignore string case on property resolve by name.
     /// </summary>
     public bool CaseInsensitivePropertyName { get; init; }
+
+    /// <summary>
+    /// Throw <see cref="CannotFindIdentifierException" /> if the property cannot be found by name.
+    /// Otherwise, return NULL.
+    /// </summary>
+    public bool ThrowIfPropertyNotFound { get; init; }
+
+    /// <summary>
+    /// Throw <see cref="CannotFindIdentifierException" /> if the item cannot be found by index
+    /// (index is out of range, key is not in dictionary, etc). Otherwise, return NULL.
+    /// </summary>
+    public bool ThrowIfIndexNotFound { get; init; }
 
     /// <inheritdoc />
     [UnconditionalSuppressMessage("Trimming", "IL2075",
@@ -54,6 +67,10 @@ public class DefaultObjectSelector : IObjectSelector
         }
         if (propertyInfo == null || !propertyInfo.CanRead)
         {
+            if (ThrowIfPropertyNotFound)
+            {
+                throw new CannotFindIdentifierException(propertyName);
+            }
             return _emptyTokenResult;
         }
 
@@ -95,7 +112,7 @@ public class DefaultObjectSelector : IObjectSelector
                 }
                 else
                 {
-                    return _emptyTokenResult;
+                    return GetIndexNotFoundResult(indexes);
                 }
             }
 
@@ -113,7 +130,7 @@ public class DefaultObjectSelector : IObjectSelector
                     }
                     else
                     {
-                        return _emptyTokenResult;
+                        return GetIndexNotFoundResult(indexes);
                     }
                 }
                 // List.
@@ -126,7 +143,7 @@ public class DefaultObjectSelector : IObjectSelector
                     }
                     else
                     {
-                        return _emptyTokenResult;
+                        return GetIndexNotFoundResult(indexes);
                     }
                 }
                 // Read only list.
@@ -139,20 +156,20 @@ public class DefaultObjectSelector : IObjectSelector
                     }
                     else
                     {
-                        return _emptyTokenResult;
+                        return GetIndexNotFoundResult(indexes);
                     }
-                }
-                // Generic enumerable.
-                else if (lastObject is IEnumerable<object> objectsEnumerable)
-                {
-                    resultObject = objectsEnumerable.ElementAtOrDefault(intIndex);
-                    found = true;
                 }
                 // Enumerable.
                 else if (lastObject is IEnumerable enumerable)
                 {
-                    resultObject = GetEnumerableItemByIndex(enumerable, intIndex);
-                    found = true;
+                    if (TryGetEnumerableItemByIndex(enumerable, intIndex, out resultObject))
+                    {
+                        found = true;
+                    }
+                    else
+                    {
+                        return GetIndexNotFoundResult(indexes);
+                    }
                 }
             }
         }
@@ -182,6 +199,15 @@ public class DefaultObjectSelector : IObjectSelector
         {
             var result = new ObjectSelectorContext.Token(resultObject, indexProperty, indexes);
             return ValueTask.FromResult(new ObjectSelectorContext.Token?(result));
+        }
+        return GetIndexNotFoundResult(indexes);
+    }
+
+    private ValueTask<ObjectSelectorContext.Token?> GetIndexNotFoundResult(object?[] indexes)
+    {
+        if (ThrowIfIndexNotFound)
+        {
+            throw new CannotFindIdentifierException($"[{string.Join(", ", indexes)}]");
         }
         return _emptyTokenResult;
     }
@@ -286,10 +312,9 @@ public class DefaultObjectSelector : IObjectSelector
         return newIndexes ?? indexes;
     }
 
-    private static object? GetEnumerableItemByIndex(IEnumerable enumerable, int index)
+    private static bool TryGetEnumerableItemByIndex(IEnumerable enumerable, int index, out object? result)
     {
         var enumerator = enumerable.GetEnumerator();
-        object? result = null;
         try
         {
             var i = 0;
@@ -298,7 +323,7 @@ public class DefaultObjectSelector : IObjectSelector
                 if (i++ == index)
                 {
                     result = enumerator.Current;
-                    break;
+                    return true;
                 }
             }
         }
@@ -306,7 +331,8 @@ public class DefaultObjectSelector : IObjectSelector
         {
             (enumerator as IDisposable)?.Dispose();
         }
-        return result;
+        result = null;
+        return false;
     }
 
     #endregion
