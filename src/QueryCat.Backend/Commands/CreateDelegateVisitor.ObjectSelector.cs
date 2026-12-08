@@ -281,6 +281,10 @@ internal partial class CreateDelegateVisitor
         {
             throw;
         }
+        catch (QueryCatException)
+        {
+            throw;
+        }
         catch (Exception e)
         {
             var logger = Application.LoggerFactory.CreateLogger(nameof(GetObjectBySelectorAsync));
