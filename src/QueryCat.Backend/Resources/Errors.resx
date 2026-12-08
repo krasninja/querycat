@@ -267,4 +267,7 @@
   <data name="StringTooLarge" xml:space="preserve">
     <value>The resulting string is too long, maximum length is {0} characters.</value>
   </data>
+  <data name="CannotFindIndex" xml:space="preserve">
+    <value>Item with index or key '{0}' does not exist.</value>
+  </data>
 </root>

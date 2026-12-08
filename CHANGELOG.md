@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `CannotFindIndexException` (derived from `CannotFindIdentifierException`) is thrown by `DefaultObjectSelector` with `ThrowIfIndexNotFound` when an item cannot be found by index or key.
+
+### Fixed
+
+- Object selector stops on NULL in the middle of the path and returns NULL, the selector is not called with NULL object anymore.
+- `SET` with NULL in the middle of the object path (`set user.Address.City := 'x'` where `Address` is NULL) silently changed the intermediate property instead of failing.
+
 ### Removed
 
 - Drop .NET 8 support. `QueryCat` NuGet packages now target .NET 10 and .NET 11 only.

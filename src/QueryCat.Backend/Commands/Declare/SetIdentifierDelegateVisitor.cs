@@ -62,8 +62,14 @@ internal sealed class SetIdentifierDelegateVisitor : CreateDelegateVisitor
         context.ExecutionThread = thread;
         // Fills the context.
         await GetObjectBySelectorAsync(thread, context, startObject, selectStrategyContainer, false, cancellationToken);
-        var set = await thread.ObjectSelector.SetValueAsync(context,
-            Converter.ConvertValue(newValue, typeof(object)), cancellationToken);
+        var set = false;
+        // The whole path must be resolved (start object + token per selector). Otherwise, (NULL in the middle,
+        // item not found) we would set the value of the intermediate object.
+        if (node.HasSelectors && context.Length == node.SelectorNodes.Length + 1)
+        {
+            set = await thread.ObjectSelector.SetValueAsync(context,
+                Converter.ConvertValue(newValue, typeof(object)), cancellationToken);
+        }
         // Not an expression - variable.
         if (!set && !node.HasSelectors)
         {

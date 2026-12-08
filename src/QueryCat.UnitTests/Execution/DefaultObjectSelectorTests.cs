@@ -177,7 +177,7 @@ public class DefaultObjectSelectorTests
         var context = new ObjectSelectorContext(new[] { 1, 2, 3 });
 
         // Act & Assert.
-        await Assert.ThrowsAsync<CannotFindIdentifierException>(async () =>
+        await Assert.ThrowsAsync<CannotFindIndexException>(async () =>
             await selector.SelectByIndexAsync(context, [5], TestContext.Current.CancellationToken));
     }
 
@@ -189,7 +189,26 @@ public class DefaultObjectSelectorTests
         var context = new ObjectSelectorContext(new Dictionary<string, int> { ["item1"] = 10 });
 
         // Act & Assert.
-        await Assert.ThrowsAsync<CannotFindIdentifierException>(async () =>
+        await Assert.ThrowsAsync<CannotFindIndexException>(async () =>
             await selector.SelectByIndexAsync(context, ["item2"], TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task SelectByIndex_MissingDictionaryKeyWithThrowIfIndexNotFound_ShouldExposeIndexes()
+    {
+        // Arrange.
+        var selector = new DefaultObjectSelector { ThrowIfIndexNotFound = true };
+        var context = new ObjectSelectorContext(new Dictionary<string, int> { ["item1"] = 10 });
+        object?[] indexes = ["item2"];
+
+        // Act.
+        var exception = await Assert.ThrowsAnyAsync<CannotFindIdentifierException>(async () =>
+            await selector.SelectByIndexAsync(context, indexes, TestContext.Current.CancellationToken));
+        indexes[0] = "changed";
+
+        // Assert.
+        var indexException = Assert.IsType<CannotFindIndexException>(exception);
+        Assert.Equal(["item2"], indexException.Indexes);
+        Assert.Equal("[item2]", indexException.Name);
     }
 }

@@ -22,4 +22,15 @@ public class CannotFindIdentifierException : SemanticException
     {
         Name = name;
     }
+
+    /// <summary>
+    /// Constructor.
+    /// </summary>
+    /// <param name="name">The name of the identifier.</param>
+    /// <param name="message">The error message.</param>
+    protected CannotFindIdentifierException(string name, string message)
+        : base(message)
+    {
+        Name = name;
+    }
 }

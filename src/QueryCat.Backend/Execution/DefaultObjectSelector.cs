@@ -33,7 +33,7 @@ public class DefaultObjectSelector : IObjectSelector
     public bool ThrowIfPropertyNotFound { get; init; }
 
     /// <summary>
-    /// Throw <see cref="CannotFindIdentifierException" /> if the item cannot be found by index
+    /// Throw <see cref="CannotFindIndexException" /> if the item cannot be found by index
     /// (index is out of range, key is not in dictionary, etc). Otherwise, return NULL.
     /// </summary>
     public bool ThrowIfIndexNotFound { get; init; }
@@ -207,7 +207,7 @@ public class DefaultObjectSelector : IObjectSelector
     {
         if (ThrowIfIndexNotFound)
         {
-            throw new CannotFindIdentifierException($"[{string.Join(", ", indexes)}]");
+            throw new CannotFindIndexException(indexes);
         }
         return _emptyTokenResult;
     }
