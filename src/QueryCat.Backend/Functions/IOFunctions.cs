@@ -74,10 +74,7 @@ internal static class IOFunctions
         var formatter = thread.Stack[1].AsRequired<IRowsFormatter>();
 
         var bytes = System.Text.Encoding.UTF8.GetBytes(text);
-        var blobStream = new StreamBlobData(() =>
-        {
-            return new MemoryStream(bytes, writable: false);
-        }, length: bytes.Length);
+        var blobStream = new StreamBlobData(bytes);
         return VariantValue.CreateFromObject(formatter.OpenInput(blobStream));
     }
 
@@ -423,11 +420,12 @@ internal static class IOFunctions
         var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
         var ms = new MemoryStream();
         await stream.CopyToAsync(ms, cancellationToken);
+        var content = ms.GetBuffer().AsMemory(0, (int)ms.Length);
         var blobStream = new StreamBlobData(
-            () => new StreamWrapper(ms, leaveOpen: true),
+            () => new ReadOnlyMemoryStream(content),
             contentType,
             Path.GetFileName(uri.LocalPath),
-            length: response.Content.Headers.ContentLength ?? -1);
+            length: content.Length);
 
         IRowsInput? input = null;
         try

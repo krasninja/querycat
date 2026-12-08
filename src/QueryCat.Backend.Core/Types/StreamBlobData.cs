@@ -1,3 +1,7 @@
+#if NET10_0
+using QueryCat.Backend.Core.Utils;
+#endif
+
 namespace QueryCat.Backend.Core.Types;
 
 public sealed class StreamBlobData : IBlobData
@@ -36,7 +40,7 @@ public sealed class StreamBlobData : IBlobData
     }
 
     public StreamBlobData(byte[] bytes, string? contentType = null, string? name = null)
-        : this(() => new MemoryStream(bytes), contentType, name)
+        : this(() => new ReadOnlyMemoryStream(bytes), contentType, name)
     {
         _length = bytes.Length;
     }
