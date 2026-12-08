@@ -261,4 +261,40 @@ public class DynamicBufferReaderTests
         // Assert.
         Assert.Equal(0, reader.UnreadSpan.Length);
     }
+
+    [Fact]
+    public void AdvancePastAny_AtSegmentEndAfterNewDataWritten_ShouldAdvancePast()
+    {
+        // Arrange.
+        var dynamicBuffer = new DynamicBuffer<char>(chunkSize: 4);
+        dynamicBuffer.Write("abc\r"); // abc\r
+        var reader = new DynamicBuffer<char>.DynamicBufferReader(dynamicBuffer);
+        reader.Advance(4);
+        dynamicBuffer.Write("\nxyz"); // abc\r | \nxyz
+
+        // Act.
+        var advanced = reader.AdvancePastAny("\r\n");
+
+        // Assert.
+        Assert.Equal(1, advanced);
+        Assert.Equal('x', reader.Current);
+    }
+
+    [Fact]
+    public void AdvancePastAny_SearchValuesAtSegmentEndAfterNewDataWritten_ShouldAdvancePast()
+    {
+        // Arrange.
+        var dynamicBuffer = new DynamicBuffer<char>(chunkSize: 4);
+        dynamicBuffer.Write("abc\r"); // abc\r
+        var reader = new DynamicBuffer<char>.DynamicBufferReader(dynamicBuffer);
+        reader.Advance(4);
+        dynamicBuffer.Write("\nxyz"); // abc\r | \nxyz
+
+        // Act.
+        var advanced = reader.AdvancePastAny(System.Buffers.SearchValues.Create("\r\n"));
+
+        // Assert.
+        Assert.Equal(1, advanced);
+        Assert.Equal('x', reader.Current);
+    }
 }

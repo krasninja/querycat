@@ -359,6 +359,47 @@ public class DelimiterStreamReaderTests
         }
     }
 
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public async Task ReadAsync_LineEndingAcrossBufferBoundary_ShouldNotProduceEmptyRows(string newLine)
+    {
+        // Arrange.
+        var text = string.Concat(
+            "col1,col2,col3,col4,col5", newLine,
+            "0000,0001,0002,0003,0004", newLine,
+            "0100,0101,0102,0103,0104", newLine,
+            "0200,0201,0202,0203,0204", newLine);
+
+        for (var bufferSize = 2; bufferSize < 200; bufferSize++)
+        {
+            var streamRowsInput = new DelimiterStreamReader(StringToStream(text), new DelimiterStreamReader.ReaderOptions
+            {
+                SkipEmptyLines = true,
+                Delimiters = [','],
+                Culture = CultureInfo.InvariantCulture,
+                BufferSize = bufferSize,
+            });
+
+            // Act.
+            var rows = new List<string>();
+            while (await streamRowsInput.ReadAsync(TestContext.Current.CancellationToken))
+            {
+                rows.Add(string.Join(",", Enumerable.Range(0, 5).Select(i => streamRowsInput.GetField(i).ToString())));
+            }
+
+            // Assert.
+            Assert.Equal(
+                [
+                    "col1,col2,col3,col4,col5",
+                    "0000,0001,0002,0003,0004",
+                    "0100,0101,0102,0103,0104",
+                    "0200,0201,0202,0203,0204",
+                ],
+                rows);
+        }
+    }
+
     [Fact]
     public async Task ReadAsync_BufferSize5_ShouldAvoidForeverLoop()
     {
