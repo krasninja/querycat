@@ -282,14 +282,31 @@ internal partial class CreateDelegateVisitor
         bool restoreStack = false,
         CancellationToken cancellationToken = default)
     {
+        var result = await TryGetObjectBySelectorAsync(thread, context, value, selectStrategyContainer,
+            restoreStack, cancellationToken);
+        return result.Value;
+    }
+
+    /// <summary>
+    /// Select the object by path.
+    /// </summary>
+    /// <returns>The flag whether the whole path has been resolved and the selected value
+    /// (NULL if the path is not resolved).</returns>
+    protected static async ValueTask<(bool Completed, VariantValue Value)> TryGetObjectBySelectorAsync(
+        IExecutionThread thread,
+        ObjectSelectorContext context,
+        VariantValue value,
+        SelectStrategyContainer selectStrategyContainer,
+        bool restoreStack = false,
+        CancellationToken cancellationToken = default)
+    {
         var existingThread = context.ExecutionThread;
         var startLength = context.Length;
         try
         {
             context.ExecutionThread = thread;
-            var result = await GetObjectBySelectorInternalAsync(context, value, selectStrategyContainer,
+            return await GetObjectBySelectorInternalAsync(context, value, selectStrategyContainer,
                 cancellationToken);
-            return result;
         }
         catch (OperationCanceledException)
         {
@@ -313,10 +330,10 @@ internal partial class CreateDelegateVisitor
             context.ExecutionThread = existingThread;
         }
 
-        return VariantValue.Null;
+        return (false, VariantValue.Null);
     }
 
-    private static async ValueTask<VariantValue> GetObjectBySelectorInternalAsync(
+    private static async ValueTask<(bool Completed, VariantValue Value)> GetObjectBySelectorInternalAsync(
         ObjectSelectorContext context,
         VariantValue value,
         SelectStrategyContainer selectStrategyContainer,
@@ -324,7 +341,7 @@ internal partial class CreateDelegateVisitor
     {
         if (selectStrategyContainer.IsEmpty)
         {
-            return value;
+            return (true, value);
         }
 
         // NULL start object is pushed too, so the object selector decides
@@ -333,9 +350,9 @@ internal partial class CreateDelegateVisitor
         var hasCompleted = await selectStrategyContainer.PushToContextAsync(context, cancellationToken);
         if (!hasCompleted)
         {
-            return VariantValue.Null;
+            return (false, VariantValue.Null);
         }
 
-        return VariantValue.CreateFromObject(context.LastValue);
+        return (true, VariantValue.CreateFromObject(context.LastValue));
     }
 }
