@@ -27,5 +27,5 @@ public class CannotFindIndexException : CannotFindIdentifierException
         Indexes = indexes.ToArray();
     }
 
-    private static string FormatIndexes(IReadOnlyList<object?> indexes) => $"[{string.Join(", ", indexes)}]";
+    internal static string FormatIndexes(IReadOnlyList<object?> indexes) => $"[{string.Join(", ", indexes)}]";
 }

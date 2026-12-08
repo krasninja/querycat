@@ -548,5 +548,11 @@ namespace QueryCat.Backend.Resources {
                 return ResourceManager.GetString("CannotFindIndex", resourceCulture);
             }
         }
+
+        internal static string CannotResolveNullObject {
+            get {
+                return ResourceManager.GetString("CannotResolveNullObject", resourceCulture);
+            }
+        }
     }
 }

@@ -10,10 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `CannotFindIndexException` (derived from `CannotFindIdentifierException`) is thrown by `DefaultObjectSelector` with `ThrowIfIndexNotFound` when an item cannot be found by index or key.
+- `DefaultObjectSelector.ThrowIfNullInPath` option to throw `CannotResolveNullObjectException` (derived from `CannotFindIdentifierException`) when the object in the middle of the path is NULL.
 
 ### Fixed
 
-- Object selector stops on NULL in the middle of the path and returns NULL, the selector is not called with NULL object anymore.
+- `DefaultObjectSelector` returns NULL for NULL in the middle of the path instead of failing internally with `InvalidOperationException`.
 - `SET` with NULL in the middle of the object path (`set user.Address.City := 'x'` where `Address` is NULL) silently changed the intermediate property instead of failing.
 
 ### Removed

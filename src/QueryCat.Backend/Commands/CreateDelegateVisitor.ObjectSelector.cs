@@ -25,21 +25,16 @@ internal partial class CreateDelegateVisitor
         public async ValueTask<bool> PushToContextAsync(ObjectSelectorContext context,
             CancellationToken cancellationToken)
         {
-            for (var i = 0; i < strategies.Length; i++)
+            // NULL in the middle of the path (like "user.Address.City" where Address is NULL) is handled
+            // by the object selector: it returns null token (the result is NULL) or throws an exception.
+            foreach (var strategy in strategies)
             {
-                var info = await strategies[i].GetTokenAsync(context, cancellationToken);
+                var info = await strategy.GetTokenAsync(context, cancellationToken);
                 if (!info.HasValue)
                 {
                     return false;
                 }
                 context.Push(info.Value);
-
-                // NULL in the middle of the path (like "user.Address.City" where Address is NULL),
-                // the next selectors cannot be applied. The result is NULL.
-                if (info.Value.Value == null && i < strategies.Length - 1)
-                {
-                    return false;
-                }
             }
             return true;
         }

@@ -211,4 +211,80 @@ public class DefaultObjectSelectorTests
         Assert.Equal(["item2"], indexException.Indexes);
         Assert.Equal("[item2]", indexException.Name);
     }
+
+    [Fact]
+    public async Task SelectByProperty_NullObjectInPath_ShouldReturnNull()
+    {
+        // Arrange.
+        var context = CreateContextWithNullLastValue();
+
+        // Act.
+        var token = await _selector.SelectByPropertyAsync(context, "Length", TestContext.Current.CancellationToken);
+
+        // Assert.
+        Assert.Null(token);
+    }
+
+    [Fact]
+    public async Task SelectByProperty_NullObjectInPathWithThrowIfNullInPath_ShouldThrow()
+    {
+        // Arrange.
+        var selector = new DefaultObjectSelector { ThrowIfNullInPath = true };
+        var context = CreateContextWithNullLastValue();
+
+        // Act.
+        var exception = await Assert.ThrowsAsync<CannotResolveNullObjectException>(async () =>
+            await selector.SelectByPropertyAsync(context, "Length", TestContext.Current.CancellationToken));
+
+        // Assert.
+        Assert.Equal("Length", exception.Name);
+    }
+
+    [Fact]
+    public async Task SelectByIndex_NullObjectInPath_ShouldReturnNull()
+    {
+        // Arrange.
+        var selector = new DefaultObjectSelector { ThrowIfIndexNotFound = true };
+        var context = CreateContextWithNullLastValue();
+
+        // Act.
+        var token = await selector.SelectByIndexAsync(context, [0], TestContext.Current.CancellationToken);
+
+        // Assert.
+        Assert.Null(token);
+    }
+
+    [Fact]
+    public async Task SelectByIndex_NullObjectInPathWithThrowIfNullInPath_ShouldThrow()
+    {
+        // Arrange.
+        var selector = new DefaultObjectSelector { ThrowIfNullInPath = true };
+        var context = CreateContextWithNullLastValue();
+
+        // Act.
+        var exception = await Assert.ThrowsAsync<CannotResolveNullObjectException>(async () =>
+            await selector.SelectByIndexAsync(context, [0, "key"], TestContext.Current.CancellationToken));
+
+        // Assert.
+        Assert.Equal("[0, key]", exception.Name);
+    }
+
+    [Fact]
+    public async Task SelectByProperty_EmptyContext_ShouldThrowInvalidOperation()
+    {
+        // Arrange.
+        var selector = new DefaultObjectSelector { ThrowIfNullInPath = true };
+        var context = new ObjectSelectorContext();
+
+        // Act & Assert.
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await selector.SelectByPropertyAsync(context, "Length", TestContext.Current.CancellationToken));
+    }
+
+    private static ObjectSelectorContext CreateContextWithNullLastValue()
+    {
+        var context = new ObjectSelectorContext(new object());
+        context.Push(new ObjectSelectorContext.Token(null));
+        return context;
+    }
 }

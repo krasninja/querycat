@@ -19,15 +19,16 @@ The `IObjectSelector` has selector methods that are called on object expression 
 | 3    | `IND`  `[1]`        | `LastValue = List<string>`     | Find second recipient string from the list.           |
 | 4    | `PROP` `Length`     | `LastValue = 'example@ya.su'`  | Find property with name `Length`.                     |
 
-On every step (except 1) you should return the token, which includes next object and optional property info. If null is returned - stop iteration and return NULL as result. If the returned token has NULL value (for example, `email.Recipients` is NULL) - the next selectors are not called and the result is NULL, so `IObjectSelector` methods are never called with NULL `LastValue`. For `SET` the whole path must be resolved, otherwise `CannotSetValueException` is thrown.
+On every step (except 1) you should return the token, which includes next object and optional property info. If null is returned - stop iteration and return NULL as result. If the returned token has NULL value (for example, `email.Recipients` is NULL), the next selector is called with NULL `LastValue` - return null to get NULL as result, or throw an exception. For `SET` the whole path must be resolved, otherwise `CannotSetValueException` is thrown.
 
 `DefaultObjectSelector` has the following options:
 
 - `CaseInsensitivePropertyName` - ignore case when resolving a property by name.
 - `ThrowIfPropertyNotFound` - throw `CannotFindIdentifierException` instead of returning NULL if a property cannot be found by name.
 - `ThrowIfIndexNotFound` - throw `CannotFindIndexException` instead of returning NULL if an item cannot be found by index (index is out of range, key is not in dictionary, etc). It is derived from `CannotFindIdentifierException`, so it can be caught the same way.
+- `ThrowIfNullInPath` - throw `CannotResolveNullObjectException` instead of returning NULL if a property or item cannot be resolved because the object in the middle of the path is NULL (`email.Recipients[1]` where `Recipients` is NULL). It is derived from `CannotFindIdentifierException`. NULL start object (`email` itself) or NULL at the end of the path always gives NULL.
 
-The NULL value in the middle of the path is not a "not found" case: the result is NULL even if the `ThrowIf*` options are on.
+The NULL value in the middle of the path is not a "not found" case: `ThrowIfPropertyNotFound` and `ThrowIfIndexNotFound` do not apply to it.
 
 ## Filter Expressions
 

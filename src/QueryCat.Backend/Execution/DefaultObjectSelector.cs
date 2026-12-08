@@ -38,6 +38,13 @@ public class DefaultObjectSelector : IObjectSelector
     /// </summary>
     public bool ThrowIfIndexNotFound { get; init; }
 
+    /// <summary>
+    /// Throw <see cref="CannotResolveNullObjectException" /> if the property or index cannot be resolved
+    /// because the object in the middle of the path is NULL (like "user.Address.City" where Address is NULL).
+    /// Otherwise, return NULL.
+    /// </summary>
+    public bool ThrowIfNullInPath { get; init; }
+
     /// <inheritdoc />
     [UnconditionalSuppressMessage("Trimming", "IL2075",
         Justification = "Object selector works with arbitrary runtime objects whose properties cannot be statically annotated.")]
@@ -46,10 +53,14 @@ public class DefaultObjectSelector : IObjectSelector
         string propertyName,
         CancellationToken cancellationToken = default)
     {
+        if (context.Length == 0)
+        {
+            throw new InvalidOperationException(Resources.Errors.InvalidSelectorState);
+        }
         var lastObject = context.LastValue;
         if (lastObject == null)
         {
-            throw new InvalidOperationException(Resources.Errors.InvalidSelectorState);
+            return GetNullObjectResult(propertyName);
         }
 
         var readableProperties = _typePropertiesMap.GetOrAdd(lastObject.GetType(), GetReadableProperties);
@@ -87,10 +98,14 @@ public class DefaultObjectSelector : IObjectSelector
         object?[] indexes,
         CancellationToken cancellationToken = default)
     {
+        if (context.Length == 0)
+        {
+            throw new InvalidOperationException(Resources.Errors.InvalidSelectorState);
+        }
         var lastObject = context.LastValue;
         if (lastObject == null)
         {
-            throw new InvalidOperationException(Resources.Errors.InvalidSelectorState);
+            return GetNullObjectResult(CannotFindIndexException.FormatIndexes(indexes));
         }
 
         object? resultObject = null;
@@ -201,6 +216,15 @@ public class DefaultObjectSelector : IObjectSelector
             return ValueTask.FromResult(new ObjectSelectorContext.Token?(result));
         }
         return GetIndexNotFoundResult(indexes);
+    }
+
+    private ValueTask<ObjectSelectorContext.Token?> GetNullObjectResult(string name)
+    {
+        if (ThrowIfNullInPath)
+        {
+            throw new CannotResolveNullObjectException(name);
+        }
+        return _emptyTokenResult;
     }
 
     private ValueTask<ObjectSelectorContext.Token?> GetIndexNotFoundResult(object?[] indexes)
