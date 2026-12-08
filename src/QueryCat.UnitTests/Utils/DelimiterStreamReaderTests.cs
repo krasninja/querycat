@@ -561,5 +561,5 @@ public class DelimiterStreamReaderTests
     }
 
     private static StreamReader StringToStream(string value)
-        => new(new MemoryStream(Encoding.UTF8.GetBytes(value)));
+        => new(new StringStream(value, Encoding.UTF8));
 }
