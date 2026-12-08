@@ -1,0 +1,11 @@
+comment: NULL start object returns NULL.
+expected: |
+  ,,,,0
+query: |
+  declare empty := null;
+  select
+    empty.Address.City,
+    empty[0],
+    empty.Cats[? @.Name = 'Alisa'],
+    empty[? @.Name = 'Alisa'],
+    coalesce(empty.Address.Phones[0].Length, 0);

@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `CannotFindIndexException` (derived from `CannotFindIdentifierException`) is thrown by `DefaultObjectSelector` with `ThrowIfIndexNotFound` when an item cannot be found by index or key.
-- `DefaultObjectSelector.ThrowIfNullInPath` option to throw `CannotResolveNullObjectException` (derived from `CannotFindIdentifierException`) when the object in the middle of the path is NULL.
+- `DefaultObjectSelector.ThrowIfNullInPath` option to throw `CannotResolveNullObjectException` (derived from `CannotFindIdentifierException`) when the start object or the object in the middle of the path is NULL.
 
 ### Fixed
 

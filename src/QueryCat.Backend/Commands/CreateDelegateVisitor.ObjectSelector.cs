@@ -110,6 +110,12 @@ internal partial class CreateDelegateVisitor
         public override async ValueTask<ObjectSelectorContext.Token?> GetTokenAsync(ObjectSelectorContext context,
             CancellationToken cancellationToken = default)
         {
+            // Filter on NULL object gives NULL.
+            if (_idNodeContext.LastValue == null)
+            {
+                return null;
+            }
+
             var listResult = await GetObjectBySelector_GetFilteredAsync(
                 context.ExecutionThread,
                 nodeAction: _action,
@@ -316,11 +322,13 @@ internal partial class CreateDelegateVisitor
         SelectStrategyContainer selectStrategyContainer,
         CancellationToken cancellationToken = default)
     {
-        if (selectStrategyContainer.IsEmpty || value.AsObjectUnsafe == null)
+        if (selectStrategyContainer.IsEmpty)
         {
             return value;
         }
 
+        // NULL start object is pushed too, so the object selector decides
+        // whether to return NULL or throw an exception (like for NULL in the middle of the path).
         context.Push(new ObjectSelectorContext.Token(value.AsObjectUnsafe));
         var hasCompleted = await selectStrategyContainer.PushToContextAsync(context, cancellationToken);
         if (!hasCompleted)
