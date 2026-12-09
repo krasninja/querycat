@@ -500,7 +500,7 @@ public sealed partial class WebServer
     {
         var formatter = new TextTableFormatter();
         var blobStream = new StreamBlobData(() => new StreamWrapper(stream, leaveOpen: true));
-        var output = formatter.OpenOutput(blobStream);
+        var output = await formatter.OpenOutputAsync(blobStream, cancellationToken);
         await output.WriteAsync(iterator, adjustColumnsLengths: true, _executionThread.ConfigStorage,
             cancellationToken: cancellationToken);
     }

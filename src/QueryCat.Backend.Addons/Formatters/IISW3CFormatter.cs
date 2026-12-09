@@ -21,10 +21,12 @@ public sealed class IISW3CFormatter : IRowsFormatter
     }
 
     /// <inheritdoc />
-    public IRowsInput OpenInput(IBlobData blob, string? key = null) => new IISW3CInput(blob.GetStream(), key);
+    public Task<IRowsInput> OpenInputAsync(IBlobData blob, string? key = null, CancellationToken cancellationToken = default)
+        => Task.FromResult<IRowsInput>(new IISW3CInput(blob.GetStream(), key));
 
     /// <inheritdoc />
-    public IRowsOutput OpenOutput(IBlobData blob) => throw new NotImplementedException();
+    public Task<IRowsOutput> OpenOutputAsync(IBlobData blob, CancellationToken cancellationToken = default)
+        => throw new NotImplementedException();
 
     public static void RegisterFunctions(IFunctionsManager functionsManager)
     {

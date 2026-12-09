@@ -53,7 +53,7 @@ public class CsvParseBenchmarks
     public async Task<int> ReadAllUsersWithDsvFormatter()
     {
         var fileBlobData = new StreamBlobData(UsersCsvFile.OpenTestUsersFile);
-        var input = new DsvFormatter(',', addFileNameColumn: false).OpenInput(fileBlobData);
+        var input = await new DsvFormatter(',', addFileNameColumn: false).OpenInputAsync(fileBlobData);
         await input.OpenAsync();
         var rowsFrame = new RowsFrame(input.Columns);
         var rowsIterator = input.AsIterable(autoFetch: true);

@@ -25,10 +25,11 @@ internal class LtsvFormatter : IRowsFormatter
     }
 
     /// <inheritdoc />
-    public IRowsInput OpenInput(IBlobData blob, string? key = null) => new LtsvInput(blob.GetStream(), key: key);
+    public Task<IRowsInput> OpenInputAsync(IBlobData blob, string? key = null, CancellationToken cancellationToken = default)
+        => Task.FromResult<IRowsInput>(new LtsvInput(blob.GetStream(), key: key));
 
     /// <inheritdoc />
-    public IRowsOutput OpenOutput(IBlobData blob)
+    public Task<IRowsOutput> OpenOutputAsync(IBlobData blob, CancellationToken cancellationToken = default)
     {
         throw new QueryCatException(string.Format(Resources.Errors.FormatterNoOutput, nameof(LtsvFormatter)));
     }

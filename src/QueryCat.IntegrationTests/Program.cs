@@ -79,14 +79,14 @@ public class Program
 
     private static async Task<bool> ProcessOutput(string expected, string output)
     {
-        var expectedInput = new DsvFormatter(',', hasHeader: false, addFileNameColumn: false).OpenInput(
+        var expectedInput = await new DsvFormatter(',', hasHeader: false, addFileNameColumn: false).OpenInputAsync(
             GetBlobFromString(expected));
         await expectedInput.OpenAsync();
         var expectedRowsFrame = await expectedInput.AsIterable(autoFetch: true).ToFrameAsync();
         await expectedInput.CloseAsync();
 
         output = output.Replace(VariantValue.NullValueString, string.Empty);
-        var outputInput = new DsvFormatter('|', hasHeader: false, addFileNameColumn: false).OpenInput(
+        var outputInput = await new DsvFormatter('|', hasHeader: false, addFileNameColumn: false).OpenInputAsync(
             GetBlobFromString(TrimFirstAndLastDelimiters(output, '|')));
         await outputInput.OpenAsync();
         var outputRowsFrame = await outputInput.AsIterable(autoFetch: true).ToFrameAsync();

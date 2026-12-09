@@ -26,15 +26,15 @@ internal class XmlFormatter : IRowsFormatter
     }
 
     /// <inheritdoc />
-    public IRowsInput OpenInput(IBlobData blob, string? key = null)
+    public Task<IRowsInput> OpenInputAsync(IBlobData blob, string? key = null, CancellationToken cancellationToken = default)
     {
         var stream = blob.GetStream();
-        return new XmlInput(stream, _xpath, key ?? string.Empty);
+        return Task.FromResult<IRowsInput>(new XmlInput(stream, _xpath, key ?? string.Empty));
     }
 
     /// <inheritdoc />
-    public IRowsOutput OpenOutput(IBlobData blob)
-        => new XmlOutput(blob.GetStream());
+    public Task<IRowsOutput> OpenOutputAsync(IBlobData blob, CancellationToken cancellationToken = default)
+        => Task.FromResult<IRowsOutput>(new XmlOutput(blob.GetStream()));
 
     public static void RegisterFunctions(IFunctionsManager functionsManager)
     {

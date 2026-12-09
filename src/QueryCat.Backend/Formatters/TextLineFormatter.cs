@@ -23,10 +23,11 @@ public class TextLineFormatter : IRowsFormatter
     }
 
     /// <inheritdoc />
-    public IRowsInput OpenInput(IBlobData blob, string? key = null) => new TextLineInput(blob.GetStream(), key);
+    public Task<IRowsInput> OpenInputAsync(IBlobData blob, string? key = null, CancellationToken cancellationToken = default)
+        => Task.FromResult<IRowsInput>(new TextLineInput(blob.GetStream(), key));
 
     /// <inheritdoc />
-    public IRowsOutput OpenOutput(IBlobData blob)
+    public Task<IRowsOutput> OpenOutputAsync(IBlobData blob, CancellationToken cancellationToken = default)
     {
         throw new QueryCatException(string.Format(Resources.Errors.FormatterNoOutput, nameof(TextLineFormatter)));
     }

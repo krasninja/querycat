@@ -54,7 +54,7 @@ internal static class IOFunctions
         }
         var formatter = thread.Stack[1].As<IRowsFormatter>();
         formatter ??= await File_GetFormatterAsync(blob.ContentType, thread, null, cancellationToken);
-        var input = formatter.OpenInput(blob);
+        var input = await formatter.OpenInputAsync(blob, cancellationToken: cancellationToken);
         return VariantValue.CreateFromObject(input);
     }
 
@@ -68,14 +68,15 @@ internal static class IOFunctions
     [SafeFunction]
     [Description("Reads data from a string.")]
     [FunctionSignature("read_text(\"text\": string, fmt: object<IRowsFormatter>): object<IRowsInput>")]
-    public static VariantValue ReadString(IExecutionThread thread)
+    public static async ValueTask<VariantValue> ReadString(IExecutionThread thread, CancellationToken cancellationToken = default)
     {
         var text = thread.Stack[0].AsString;
         var formatter = thread.Stack[1].AsRequired<IRowsFormatter>();
 
         var bytes = System.Text.Encoding.UTF8.GetBytes(text);
         var blobStream = new StreamBlobData(bytes);
-        return VariantValue.CreateFromObject(formatter.OpenInput(blobStream));
+        var input = await formatter.OpenInputAsync(blobStream, cancellationToken: cancellationToken);
+        return VariantValue.CreateFromObject(input);
     }
 
     #region File
@@ -140,7 +141,8 @@ internal static class IOFunctions
             Path.GetFileName(path),
             length: -1
         );
-        return VariantValue.CreateFromObject(formatter.OpenOutput(blobFile));
+        var output = await formatter.OpenOutputAsync(blobFile, cancellationToken);
+        return VariantValue.CreateFromObject(output);
     }
 
     private static async IAsyncEnumerable<IRowsInput> File_GetFileInputsByPath(
@@ -170,7 +172,7 @@ internal static class IOFunctions
                 },
                 File_GetContentType(file),
                 file);
-            yield return fileFormatter.OpenInput(blobFileStream, file);
+            yield return await fileFormatter.OpenInputAsync(blobFileStream, file, cancellationToken);
         }
     }
 
@@ -308,7 +310,7 @@ internal static class IOFunctions
             };
         }
 
-        foreach (var file in dirInfo.EnumerateFiles().OrderBy(f => f.Name))
+        foreach (var file in dirInfo.EnumerateFiles().OrderBy(f => f.Name, StringComparer.Ordinal))
         {
             yield return new ListDirectoryEntry
             {
@@ -430,7 +432,7 @@ internal static class IOFunctions
         IRowsInput? input = null;
         try
         {
-            input = formatter.OpenInput(blobStream);
+            input = await formatter.OpenInputAsync(blobStream, cancellationToken: cancellationToken);
         }
         catch (Exception)
         {
@@ -521,7 +523,7 @@ internal static class IOFunctions
     [SafeFunction]
     [Description("Write data to the system standard output.")]
     [FunctionSignature("stdout(fmt?: object<IRowsFormatter>): object<IRowsOutput>")]
-    public static VariantValue Stdout(IExecutionThread thread)
+    public static async ValueTask<VariantValue> Stdout(IExecutionThread thread, CancellationToken cancellationToken = default)
     {
         IRowsFormatter? formatter = null;
         if (thread.Stack.FrameLength > 0)
@@ -538,7 +540,7 @@ internal static class IOFunctions
             var stream = Stdio.GetConsoleOutput();
             return new StreamWrapper(stream, leaveOpen: true);
         }, length: -1);
-        var output = formatter.OpenOutput(blobFile);
+        var output = await formatter.OpenOutputAsync(blobFile, cancellationToken);
 
         return VariantValue.CreateFromObject(output);
     }
@@ -546,7 +548,7 @@ internal static class IOFunctions
     [SafeFunction]
     [Description("Read data from the system standard input.")]
     [FunctionSignature("stdin(skip_lines: integer = 0, fmt?: object<IRowsFormatter>): object<IRowsInput>")]
-    public static VariantValue Stdin(IExecutionThread thread)
+    public static async ValueTask<VariantValue> Stdin(IExecutionThread thread, CancellationToken cancellationToken = default)
     {
         var skipLines = thread.Stack[0].AsInteger;
         var formatter = thread.Stack[1].AsObject as IRowsFormatter;
@@ -566,7 +568,7 @@ internal static class IOFunctions
             }
             return new StreamWrapper(stream, leaveOpen: true);
         }, length: -1);
-        var input = formatter.OpenInput(blobStream);
+        var input = await formatter.OpenInputAsync(blobStream, cancellationToken: cancellationToken);
         return VariantValue.CreateFromObject(input);
     }
 

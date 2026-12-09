@@ -582,7 +582,7 @@ public partial class QueryCatIOHandler : global::QueryCat.Plugins.Sdk.QueryCatIO
                 new SimpleThriftSessionProvider(this),
                 object_blob_handle,
                 token);
-            var rowsInput = rowsFormatter.OpenInput(remoteBlob, key);
+            var rowsInput = await rowsFormatter.OpenInputAsync(remoteBlob, key, cancellationToken);
             var index =_objectsStorage.Add(rowsInput);
             _logger.LogDebug("Added new input object '{Object}' with handle {Handle}.",
                 rowsInput.ToString(), index);
@@ -604,7 +604,7 @@ public partial class QueryCatIOHandler : global::QueryCat.Plugins.Sdk.QueryCatIO
                 new SimpleThriftSessionProvider(this),
                 object_blob_handle,
                 token);
-            var rowsOutput = rowsFormatter.OpenOutput(remoteBlob);
+            var rowsOutput = await rowsFormatter.OpenOutputAsync(remoteBlob, cancellationToken);
             var index =_objectsStorage.Add(rowsOutput);
             _logger.LogDebug("Added new output object '{Object}' with handle {Handle}.",
                 rowsOutput.ToString(), index);

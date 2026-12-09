@@ -25,13 +25,14 @@ internal sealed class GrokFormatter : IRowsFormatter
     }
 
     /// <inheritdoc />
-    public IRowsInput OpenInput(IBlobData blob, string? key = null)
+    public Task<IRowsInput> OpenInputAsync(IBlobData blob, string? key = null, CancellationToken cancellationToken = default)
     {
-        return new GrokInput(blob.GetStream(), _pattern, key);
+        return Task.FromResult<IRowsInput>(new GrokInput(blob.GetStream(), _pattern, key));
     }
 
     /// <inheritdoc />
-    public IRowsOutput OpenOutput(IBlobData blob) => throw new NotImplementedException();
+    public Task<IRowsOutput> OpenOutputAsync(IBlobData blob, CancellationToken cancellationToken = default)
+        => throw new NotImplementedException();
 
     public static void RegisterFunctions(IFunctionsManager functionsManager)
     {

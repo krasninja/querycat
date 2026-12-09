@@ -90,17 +90,17 @@ internal class DsvFormatter : IRowsFormatter
     }
 
     /// <inheritdoc />
-    public IRowsInput OpenInput(IBlobData blob, string? key = null)
+    public Task<IRowsInput> OpenInputAsync(IBlobData blob, string? key = null, CancellationToken cancellationToken = default)
     {
         var stream = blob.GetStream();
-        return new DsvInput(GetOptions(stream), key);
+        return Task.FromResult<IRowsInput>(new DsvInput(GetOptions(stream), key));
     }
 
     /// <inheritdoc />
-    public IRowsOutput OpenOutput(IBlobData blob)
+    public Task<IRowsOutput> OpenOutputAsync(IBlobData blob, CancellationToken cancellationToken = default)
     {
         var stream = blob.GetStream();
-        return new DsvOutput(GetOptions(stream));
+        return Task.FromResult<IRowsOutput>(new DsvOutput(GetOptions(stream)));
     }
 
     private DsvOptions GetOptions(Stream stream)

@@ -22,10 +22,12 @@ internal sealed class RawValueFormatter : IRowsFormatter
     }
 
     /// <inheritdoc />
-    public IRowsInput OpenInput(IBlobData blob, string? key = null) => new RawValueInput(blob, key);
+    public Task<IRowsInput> OpenInputAsync(IBlobData blob, string? key = null, CancellationToken cancellationToken = default)
+        => Task.FromResult<IRowsInput>(new RawValueInput(blob, key));
 
     /// <inheritdoc />
-    public IRowsOutput OpenOutput(IBlobData blob) => new RawValueOutput(blob);
+    public Task<IRowsOutput> OpenOutputAsync(IBlobData blob, CancellationToken cancellationToken = default)
+        => Task.FromResult<IRowsOutput>(new RawValueOutput(blob));
 
     public static void RegisterFunctions(IFunctionsManager functionsManager)
     {

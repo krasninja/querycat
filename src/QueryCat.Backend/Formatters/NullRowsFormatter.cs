@@ -21,12 +21,12 @@ internal sealed class NullRowsFormatter : IRowsFormatter
     }
 
     /// <inheritdoc />
-    public IRowsInput OpenInput(IBlobData blob, string? key = null)
-        => NullRowsInput.Instance;
+    public Task<IRowsInput> OpenInputAsync(IBlobData blob, string? key = null, CancellationToken cancellationToken = default)
+        => Task.FromResult<IRowsInput>(NullRowsInput.Instance);
 
     /// <inheritdoc />
-    public IRowsOutput OpenOutput(IBlobData blob)
-        => NullRowsOutput.Instance;
+    public Task<IRowsOutput> OpenOutputAsync(IBlobData blob, CancellationToken cancellationToken = default)
+        => Task.FromResult<IRowsOutput>(NullRowsOutput.Instance);
 
     public static void RegisterFunctions(IFunctionsManager functionsManager)
     {

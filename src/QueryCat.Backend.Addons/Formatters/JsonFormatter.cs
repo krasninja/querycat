@@ -33,17 +33,17 @@ internal sealed class JsonFormatter : IRowsFormatter
     }
 
     /// <inheritdoc />
-    public IRowsInput OpenInput(IBlobData blob, string? key = null)
+    public Task<IRowsInput> OpenInputAsync(IBlobData blob, string? key = null, CancellationToken cancellationToken = default)
     {
         var stream = blob.GetStream();
-        return new JsonInput(stream, jsonPath: _jsonPath, key: key);
+        return Task.FromResult<IRowsInput>(new JsonInput(stream, jsonPath: _jsonPath, key: key));
     }
 
     /// <inheritdoc />
-    public IRowsOutput OpenOutput(IBlobData blob)
+    public Task<IRowsOutput> OpenOutputAsync(IBlobData blob, CancellationToken cancellationToken = default)
     {
         var stream = blob.GetStream();
-        return new JsonOutput(stream, _indent);
+        return Task.FromResult<IRowsOutput>(new JsonOutput(stream, _indent));
     }
 
     public static void RegisterFunctions(IFunctionsManager functionsManager)

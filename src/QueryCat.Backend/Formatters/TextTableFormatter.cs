@@ -9,10 +9,10 @@ namespace QueryCat.Backend.Formatters;
 public class TextTableFormatter : IRowsFormatter
 {
     /// <inheritdoc />
-    public IRowsInput OpenInput(IBlobData blob, string? key = null)
-        => new TextTableInput(blob.GetStream(), key);
+    public Task<IRowsInput> OpenInputAsync(IBlobData blob, string? key = null, CancellationToken cancellationToken = default)
+        => Task.FromResult<IRowsInput>(new TextTableInput(blob.GetStream(), key));
 
     /// <inheritdoc />
-    public IRowsOutput OpenOutput(IBlobData blob)
-        => new TextTableOutput(blob.GetStream());
+    public Task<IRowsOutput> OpenOutputAsync(IBlobData blob, CancellationToken cancellationToken = default)
+        => Task.FromResult<IRowsOutput>(new TextTableOutput(blob.GetStream()));
 }

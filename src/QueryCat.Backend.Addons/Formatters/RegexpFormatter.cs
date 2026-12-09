@@ -31,13 +31,14 @@ internal sealed class RegexpFormatter : IRowsFormatter
     }
 
     /// <inheritdoc />
-    public IRowsInput OpenInput(IBlobData blob, string? key = null)
+    public Task<IRowsInput> OpenInputAsync(IBlobData blob, string? key = null, CancellationToken cancellationToken = default)
     {
-        return new RegexpInput(blob.GetStream(), _pattern, _flags, key);
+        return Task.FromResult<IRowsInput>(new RegexpInput(blob.GetStream(), _pattern, _flags, key));
     }
 
     /// <inheritdoc />
-    public IRowsOutput OpenOutput(IBlobData blob) => throw new NotImplementedException();
+    public Task<IRowsOutput> OpenOutputAsync(IBlobData blob, CancellationToken cancellationToken = default)
+        => throw new NotImplementedException();
 
     public static void RegisterFunctions(IFunctionsManager functionsManager)
     {

@@ -37,7 +37,7 @@ internal class CreateTestCsvFileCommand : Command
             var stopwatch = new Stopwatch();
             var filePath = Path.Combine("../../..", UsersFileName); // Create at the project root.
             var blob = new StreamBlobData(() => File.Create(filePath));
-            var output = new DsvFormatter(',').OpenOutput(blob);
+            var output = await new DsvFormatter(',').OpenOutputAsync(blob, cancellationToken);
             try
             {
                 stopwatch.Start();

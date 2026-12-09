@@ -1,8 +1,8 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using QueryCat.Backend.Core.Data;
 using QueryCat.Backend.Core.Types;
-using QueryCat.Backend.Core.Utils;
 
 namespace QueryCat.Plugins.Client.Remote;
 
@@ -47,37 +47,21 @@ public sealed class ThriftRemoteRowsFormatter : IRowsFormatter, IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public IRowsInput OpenInput(IBlobData blob, string? key = null)
+    public async Task<IRowsInput> OpenInputAsync(IBlobData blob, string? key = null, CancellationToken cancellationToken = default)
     {
-        var result = AsyncUtils.RunSync(async ct =>
-        {
-            var blobHandle = _objectsStorage.GetOrAdd(blob);
-            using var session = await _sessionProvider.GetAsync(ct);
-            var rowsInput = await session.Client.RowsFormatter_OpenInputAsync(_token, _objectHandle, blobHandle, key, ct);
-            return new ThriftRemoteRowsInput(_sessionProvider, rowsInput, token: _token);
-        });
-        if (result == null)
-        {
-            throw new InvalidOperationException(Resources.Errors.HandlerInternalError);
-        }
-        return result;
+        var blobHandle = _objectsStorage.GetOrAdd(blob);
+        using var session = await _sessionProvider.GetAsync(cancellationToken);
+        var rowsInput = await session.Client.RowsFormatter_OpenInputAsync(_token, _objectHandle, blobHandle, key, cancellationToken);
+        return new ThriftRemoteRowsInput(_sessionProvider, rowsInput, token: _token);
     }
 
     /// <inheritdoc />
-    public IRowsOutput OpenOutput(IBlobData blob)
+    public async Task<IRowsOutput> OpenOutputAsync(IBlobData blob, CancellationToken cancellationToken = default)
     {
-        var result = AsyncUtils.RunSync(async ct =>
-        {
-            var blobHandle = _objectsStorage.GetOrAdd(blob);
-            using var session = await _sessionProvider.GetAsync(ct);
-            var rowsInput = await session.Client.RowsFormatter_OpenOutputAsync(_token, _objectHandle, blobHandle, ct);
-            return new ThriftRemoteRowsOutput(_sessionProvider, rowsInput, token: _token);
-        });
-        if (result == null)
-        {
-            throw new InvalidOperationException(Resources.Errors.HandlerInternalError);
-        }
-        return result;
+        var blobHandle = _objectsStorage.GetOrAdd(blob);
+        using var session = await _sessionProvider.GetAsync(cancellationToken);
+        var rowsInput = await session.Client.RowsFormatter_OpenOutputAsync(_token, _objectHandle, blobHandle, cancellationToken);
+        return new ThriftRemoteRowsOutput(_sessionProvider, rowsInput, token: _token);
     }
 
     /// <inheritdoc />

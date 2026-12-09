@@ -24,14 +24,15 @@ internal sealed class ClefFormatter : IRowsFormatter
     }
 
     /// <inheritdoc />
-    public IRowsInput OpenInput(IBlobData blob, string? key = null)
+    public Task<IRowsInput> OpenInputAsync(IBlobData blob, string? key = null, CancellationToken cancellationToken = default)
     {
         var stream = blob.GetStream();
-        return new ClefInput(stream, key: key);
+        return Task.FromResult<IRowsInput>(new ClefInput(stream, key: key));
     }
 
     /// <inheritdoc />
-    public IRowsOutput OpenOutput(IBlobData blob) => throw new NotImplementedException();
+    public Task<IRowsOutput> OpenOutputAsync(IBlobData blob, CancellationToken cancellationToken = default)
+        => throw new NotImplementedException();
 
     public static void RegisterFunctions(IFunctionsManager functionsManager)
     {
