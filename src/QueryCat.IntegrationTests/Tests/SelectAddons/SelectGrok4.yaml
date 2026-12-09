@@ -1,0 +1,13 @@
+expected: |
+  2026-12-09 19:03:11.000,2026-12-09 22:03:11.000,2026-12-09 14:03:11.123,2026-12-13 14:03:11.000,2026-12-09 14:03:11.500
+query: |
+  select
+    to_char(rfc822, 'yyyy-MM-dd HH:mm:ss.fff'),
+    to_char(other, 'yyyy-MM-dd HH:mm:ss.fff'),
+    to_char(httpd, 'yyyy-MM-dd HH:mm:ss.fff'),
+    to_char(stamp, 'yyyy-MM-dd HH:mm:ss.fff'),
+    to_char(iso, 'yyyy-MM-dd HH:mm:ss.fff')
+  from
+    read_text(
+      'Wed Dec 9 2026 14:03:11 EST;Wed Dec 9 14:03:11 PST 2026;Wed Dec 09 14:03:11.123456 2026;12/13/2026 14:03:11;2026-12-09 14:03:11,5',
+      fmt => grok('%{DATESTAMP_RFC822:rfc822};%{DATESTAMP_OTHER:other};%{HTTPDERROR_DATE:httpd};%{DATESTAMP:stamp};%{TIMESTAMP_ISO8601:iso}'));

@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
+using QueryCat.Backend.Commands;
 using QueryCat.Backend.Core.Execution;
 
 namespace QueryCat.Backend.Execution;
@@ -25,6 +26,25 @@ public class DefaultObjectSelector : IObjectSelector
     /// </summary>
     public bool CaseInsensitivePropertyName { get; init; }
 
+    /// <summary>
+    /// Throw <see cref="CannotFindIdentifierException" /> if the property cannot be found by name.
+    /// Otherwise, return NULL.
+    /// </summary>
+    public bool ThrowIfPropertyNotFound { get; init; }
+
+    /// <summary>
+    /// Throw <see cref="CannotFindIndexException" /> if the item cannot be found by index
+    /// (index is out of range, key is not in dictionary, etc). Otherwise, return NULL.
+    /// </summary>
+    public bool ThrowIfIndexNotFound { get; init; }
+
+    /// <summary>
+    /// Throw <see cref="CannotResolveNullObjectException" /> if the property or index cannot be resolved
+    /// because the object in the middle of the path is NULL (like "user.Address.City" where Address is NULL).
+    /// Otherwise, return NULL.
+    /// </summary>
+    public bool ThrowIfNullInPath { get; init; }
+
     /// <inheritdoc />
     [UnconditionalSuppressMessage("Trimming", "IL2075",
         Justification = "Object selector works with arbitrary runtime objects whose properties cannot be statically annotated.")]
@@ -33,10 +53,14 @@ public class DefaultObjectSelector : IObjectSelector
         string propertyName,
         CancellationToken cancellationToken = default)
     {
+        if (context.Length == 0)
+        {
+            throw new InvalidOperationException(Resources.Errors.InvalidSelectorState);
+        }
         var lastObject = context.LastValue;
         if (lastObject == null)
         {
-            throw new InvalidOperationException(Resources.Errors.InvalidSelectorState);
+            return GetNullObjectResult(propertyName);
         }
 
         var readableProperties = _typePropertiesMap.GetOrAdd(lastObject.GetType(), GetReadableProperties);
@@ -54,6 +78,10 @@ public class DefaultObjectSelector : IObjectSelector
         }
         if (propertyInfo == null || !propertyInfo.CanRead)
         {
+            if (ThrowIfPropertyNotFound)
+            {
+                throw new CannotFindIdentifierException(propertyName);
+            }
             return _emptyTokenResult;
         }
 
@@ -70,10 +98,14 @@ public class DefaultObjectSelector : IObjectSelector
         object?[] indexes,
         CancellationToken cancellationToken = default)
     {
+        if (context.Length == 0)
+        {
+            throw new InvalidOperationException(Resources.Errors.InvalidSelectorState);
+        }
         var lastObject = context.LastValue;
         if (lastObject == null)
         {
-            throw new InvalidOperationException(Resources.Errors.InvalidSelectorState);
+            return GetNullObjectResult(CannotFindIndexException.FormatIndexes(indexes));
         }
 
         object? resultObject = null;
@@ -95,7 +127,7 @@ public class DefaultObjectSelector : IObjectSelector
                 }
                 else
                 {
-                    return _emptyTokenResult;
+                    return GetIndexNotFoundResult(indexes);
                 }
             }
 
@@ -113,7 +145,7 @@ public class DefaultObjectSelector : IObjectSelector
                     }
                     else
                     {
-                        return _emptyTokenResult;
+                        return GetIndexNotFoundResult(indexes);
                     }
                 }
                 // List.
@@ -126,7 +158,7 @@ public class DefaultObjectSelector : IObjectSelector
                     }
                     else
                     {
-                        return _emptyTokenResult;
+                        return GetIndexNotFoundResult(indexes);
                     }
                 }
                 // Read only list.
@@ -139,20 +171,20 @@ public class DefaultObjectSelector : IObjectSelector
                     }
                     else
                     {
-                        return _emptyTokenResult;
+                        return GetIndexNotFoundResult(indexes);
                     }
-                }
-                // Generic enumerable.
-                else if (lastObject is IEnumerable<object> objectsEnumerable)
-                {
-                    resultObject = objectsEnumerable.ElementAtOrDefault(intIndex);
-                    found = true;
                 }
                 // Enumerable.
                 else if (lastObject is IEnumerable enumerable)
                 {
-                    resultObject = GetEnumerableItemByIndex(enumerable, intIndex);
-                    found = true;
+                    if (TryGetEnumerableItemByIndex(enumerable, intIndex, out resultObject))
+                    {
+                        found = true;
+                    }
+                    else
+                    {
+                        return GetIndexNotFoundResult(indexes);
+                    }
                 }
             }
         }
@@ -182,6 +214,24 @@ public class DefaultObjectSelector : IObjectSelector
         {
             var result = new ObjectSelectorContext.Token(resultObject, indexProperty, indexes);
             return ValueTask.FromResult(new ObjectSelectorContext.Token?(result));
+        }
+        return GetIndexNotFoundResult(indexes);
+    }
+
+    private ValueTask<ObjectSelectorContext.Token?> GetNullObjectResult(string name)
+    {
+        if (ThrowIfNullInPath)
+        {
+            throw new CannotResolveNullObjectException(name);
+        }
+        return _emptyTokenResult;
+    }
+
+    private ValueTask<ObjectSelectorContext.Token?> GetIndexNotFoundResult(object?[] indexes)
+    {
+        if (ThrowIfIndexNotFound)
+        {
+            throw new CannotFindIndexException(indexes);
         }
         return _emptyTokenResult;
     }
@@ -286,10 +336,9 @@ public class DefaultObjectSelector : IObjectSelector
         return newIndexes ?? indexes;
     }
 
-    private static object? GetEnumerableItemByIndex(IEnumerable enumerable, int index)
+    private static bool TryGetEnumerableItemByIndex(IEnumerable enumerable, int index, out object? result)
     {
         var enumerator = enumerable.GetEnumerator();
-        object? result = null;
         try
         {
             var i = 0;
@@ -298,7 +347,7 @@ public class DefaultObjectSelector : IObjectSelector
                 if (i++ == index)
                 {
                     result = enumerator.Current;
-                    break;
+                    return true;
                 }
             }
         }
@@ -306,7 +355,8 @@ public class DefaultObjectSelector : IObjectSelector
         {
             (enumerator as IDisposable)?.Dispose();
         }
-        return result;
+        result = null;
+        return false;
     }
 
     #endregion

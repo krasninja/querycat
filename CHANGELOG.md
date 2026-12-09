@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `CannotFindIndexException` (derived from `CannotFindIdentifierException`) is thrown by `DefaultObjectSelector` with `ThrowIfIndexNotFound` when an item cannot be found by index or key.
+- `DefaultObjectSelector.ThrowIfNullInPath` option to throw `CannotResolveNullObjectException` (derived from `CannotFindIdentifierException`) when the start object or the object in the middle of the path is NULL.
+- Improve Grok dates parsing.
+- Grok `HTTPDERROR_DATE` pattern.
+
+### Fixed
+
+- `DefaultObjectSelector` returns NULL for NULL in the middle of the path instead of failing internally with `InvalidOperationException`.
+- `SET` with NULL in the middle of the object path (`set user.Address.City := 'x'` where `Address` is NULL) silently changed the intermediate property instead of failing.
+
+### Removed
+
+- Drop .NET 8 support. `QueryCat` NuGet packages now target .NET 10 and .NET 11 only.
+
+## [0.20.1] - 2026-11-27
+
+### Added
+
 - Column attributes.
 - Add functions "array_to_string", "_function_args".
 - Add function "repeat".
@@ -28,7 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - .NET 11 upgrade.
 - Improve "to_json" function.
- `_ANSWER_AGENT` variable, the default answer agent is now resolved from the config `__ai_agent` key.
+- `_ANSWER_AGENT` variable, the default answer agent is now resolved from the config `__ai_agent` key.
 - ClassRowsFrameBuilder.AddKeyColumn now adds the new column if it was not previously added.
 - Plugin config storage keys are prefixed with the plugin name.
 - Extended column attributes detection: more identifier column names are recognized ("uuid", "guid", "pk", "event_id", etc.) and more timestamp column names ("time", "date", "datetime", "ts", "@timestamp", "event_time", "occurred_at", "logged_at", etc.). Names are matched ignoring case and separators ("createdAt", "created-at", "created_at"). The "@id" attribute is set only if sample values are unique, "@ts" is set on a single, most specific column, and attributes already provided by the input are kept.

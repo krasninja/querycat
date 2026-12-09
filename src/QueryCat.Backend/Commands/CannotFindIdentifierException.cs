@@ -6,11 +6,13 @@ namespace QueryCat.Backend.Commands;
 /// The exception occurs when application cannot find
 /// identifier within current scope.
 /// </summary>
-[Serializable]
-#pragma warning disable CA2229
 public class CannotFindIdentifierException : SemanticException
-#pragma warning restore CA2229
 {
+    /// <summary>
+    /// Indetifier name.
+    /// </summary>
+    public string Name { get; }
+
     /// <summary>
     /// Constructor.
     /// </summary>
@@ -18,5 +20,17 @@ public class CannotFindIdentifierException : SemanticException
     public CannotFindIdentifierException(string name)
         : base($"Column or variable '{name}' does not exist.")
     {
+        Name = name;
+    }
+
+    /// <summary>
+    /// Constructor.
+    /// </summary>
+    /// <param name="name">The name of the identifier.</param>
+    /// <param name="message">The error message.</param>
+    protected CannotFindIdentifierException(string name, string message)
+        : base(message)
+    {
+        Name = name;
     }
 }

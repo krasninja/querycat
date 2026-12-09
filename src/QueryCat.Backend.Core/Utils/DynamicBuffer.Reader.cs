@@ -259,6 +259,9 @@ public sealed partial class DynamicBuffer<T> where T : IEquatable<T>
             return _position - initialPosition;
         }
 
+        /// <summary>
+        /// The reader may stay at the end of a segment, while new data has been committed since.
+        /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private void FixBoundPositionsCase()
         {
@@ -327,6 +330,8 @@ public sealed partial class DynamicBuffer<T> where T : IEquatable<T>
             {
                 return 0;
             }
+
+            FixBoundPositionsCase();
             var initialPosition = _position;
 
             while (true)
@@ -361,6 +366,8 @@ public sealed partial class DynamicBuffer<T> where T : IEquatable<T>
             {
                 return 0;
             }
+
+            FixBoundPositionsCase();
             var initialPosition = _position;
 
             while (true)

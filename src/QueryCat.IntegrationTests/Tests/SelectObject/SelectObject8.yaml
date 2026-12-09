@@ -1,0 +1,9 @@
+comment: NULL in the middle of the path returns NULL.
+expected: |
+  ,,,0
+query: |
+  select
+    user3.Address.City,
+    user3.Address.Phones[0],
+    user3.Address.Phones[0].Length,
+    coalesce(user3.Address.Phones[0].Length, 0);

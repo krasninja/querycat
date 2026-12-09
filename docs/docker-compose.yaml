@@ -1,0 +1,11 @@
+services:
+  docs:
+    image: python:3.15-slim
+    working_dir: /querycat
+    volumes:
+      - ..:/querycat:z
+    ports:
+      - "8000:8000"
+    command: >
+      sh -c "pip install --no-cache-dir -r docs/requirements.txt
+      && mkdocs serve -a 0.0.0.0:8000"

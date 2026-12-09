@@ -1,0 +1,12 @@
+expected: |
+  01-09 14:03:11,Timestamp,True,True
+query: |
+  select
+    to_char(fixed, 'MM-dd HH:mm:ss'),
+    _typeof(fixed),
+    cast(to_char(ahead, 'yyyy') as integer) = cast(to_char(now() + interval '7d', 'yyyy') as integer) - 1,
+    to_char(behind, 'yyyy') = to_char(now() - interval '7d', 'yyyy')
+  from
+    read_text(
+      'Jan  9 14:03:11;' || to_char(now() + interval '7d', 'MMM d HH:mm:ss') || ';' || to_char(now() - interval '7d', 'MMM d HH:mm:ss'),
+      fmt => grok('%{SYSLOGTIMESTAMP:fixed};%{SYSLOGTIMESTAMP:ahead};%{SYSLOGTIMESTAMP:behind}'));

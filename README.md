@@ -48,6 +48,7 @@ QueryCat is a command line tool that lets you use SQL to query CSV, JSON, XML an
 - **Outputs:** text table, CSV, TSV, JSON, XML.
 - **Scripting:** [variables](https://querycat.readthedocs.io/en/latest/commands/declare/), `IF`, `INSERT`, `UPDATE`, `DELETE`.
 - **Web UI, REST API** and a simple file server with partial request support - see [web server](https://querycat.readthedocs.io/en/latest/features/web-server/).
+- **MCP** server that you can use in your AI agent.
 - **.NET library:** query .NET objects in your app; [AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot) friendly.
 
 ## Installation
@@ -67,6 +68,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubus
 ```
 
 Installs `qcat` and `qcat-plugins-proxy` from the [latest release](https://github.com/krasninja/querycat/releases/latest): on Linux/macOS to `/usr/local/bin` when run as root, otherwise to `~/.local/bin`; on Windows to `%ProgramFiles%\QueryCat` when elevated, otherwise to `%LOCALAPPDATA%\Programs\QueryCat`. Set `QCAT_INSTALL_DIR` to choose another directory; re-running upgrades in place.
+
+To uninstall, run the matching script. Set `QCAT_PURGE=1` to also remove configuration, installed plugins and caches.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/krasninja/querycat/main/scripts/uninstall.sh | bash
+```
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/krasninja/querycat/main/scripts/uninstall.ps1 | iex"
+```
 
 ### Prebuilt Binary
 

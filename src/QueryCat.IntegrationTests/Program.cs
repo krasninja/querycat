@@ -115,14 +115,14 @@ public class Program
         return true;
     }
 
-    private static MemoryStream GetStreamFromString(string target)
+    private static Stream GetStreamFromString(string target)
     {
-        return new MemoryStream(Encoding.UTF8.GetBytes(target));
+        return new StringStream(target, Encoding.UTF8);
     }
 
     private static IBlobData GetBlobFromString(string target)
     {
-        return new StreamBlobData(Encoding.UTF8.GetBytes(target));
+        return new StreamBlobData(() => new StringStream(target, Encoding.UTF8));
     }
 
     private static string TrimFirstAndLastDelimiters(string target, char delimiter)

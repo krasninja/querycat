@@ -19,7 +19,16 @@ The `IObjectSelector` has selector methods that are called on object expression 
 | 3    | `IND`  `[1]`        | `LastValue = List<string>`     | Find second recipient string from the list.           |
 | 4    | `PROP` `Length`     | `LastValue = 'example@ya.su'`  | Find property with name `Length`.                     |
 
-On every step (except 1) you should return the token, which includes next object and optional property info. If null is returned - stop iteration and return NULL as result.
+On every step (except 1) you should return the token, which includes next object and optional property info. If null is returned - stop iteration and return NULL as result. If the start object or the returned token has NULL value (for example, `email.Recipients` is NULL), the next selector is called with NULL `LastValue` - return null to get NULL as result, or throw an exception. For `SET` the whole path must be resolved, otherwise `CannotSetValueException` is thrown.
+
+`DefaultObjectSelector` has the following options:
+
+- `CaseInsensitivePropertyName` - ignore case when resolving a property by name.
+- `ThrowIfPropertyNotFound` - throw `CannotFindIdentifierException` instead of returning NULL if a property cannot be found by name.
+- `ThrowIfIndexNotFound` - throw `CannotFindIndexException` instead of returning NULL if an item cannot be found by index (index is out of range, key is not in dictionary, etc). It is derived from `CannotFindIdentifierException`, so it can be caught the same way.
+- `ThrowIfNullInPath` - throw `CannotResolveNullObjectException` instead of returning NULL if a property or item cannot be resolved because the start object or the object in the middle of the path is NULL (`email.Recipients[1]` where `email` or `Recipients` is NULL). It is derived from `CannotFindIdentifierException`. NULL at the end of the path (`email.Recipients` where `Recipients` is NULL) always gives NULL. Filter expressions on NULL object give NULL without calling the selector.
+
+The NULL value in the middle of the path is not a "not found" case: `ThrowIfPropertyNotFound` and `ThrowIfIndexNotFound` do not apply to it.
 
 ## Filter Expressions
 

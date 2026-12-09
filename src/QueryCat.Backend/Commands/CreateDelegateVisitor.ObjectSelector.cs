@@ -16,9 +16,17 @@ internal partial class CreateDelegateVisitor
     {
         public bool IsEmpty => strategies.Length == 0;
 
+        /// <summary>
+        /// Push the tokens of all strategies into the context.
+        /// </summary>
+        /// <param name="context">Object selector context.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns><c>True</c> if the whole path has been resolved, <c>false</c> otherwise.</returns>
         public async ValueTask<bool> PushToContextAsync(ObjectSelectorContext context,
             CancellationToken cancellationToken)
         {
+            // NULL in the middle of the path (like "user.Address.City" where Address is NULL) is handled
+            // by the object selector: it returns null token (the result is NULL) or throws an exception.
             foreach (var strategy in strategies)
             {
                 var info = await strategy.GetTokenAsync(context, cancellationToken);
@@ -102,6 +110,12 @@ internal partial class CreateDelegateVisitor
         public override async ValueTask<ObjectSelectorContext.Token?> GetTokenAsync(ObjectSelectorContext context,
             CancellationToken cancellationToken = default)
         {
+            // Filter on NULL object gives NULL.
+            if (_idNodeContext.LastValue == null)
+            {
+                return null;
+            }
+
             var listResult = await GetObjectBySelector_GetFilteredAsync(
                 context.ExecutionThread,
                 nodeAction: _action,
@@ -268,16 +282,37 @@ internal partial class CreateDelegateVisitor
         bool restoreStack = false,
         CancellationToken cancellationToken = default)
     {
+        var result = await TryGetObjectBySelectorAsync(thread, context, value, selectStrategyContainer,
+            restoreStack, cancellationToken);
+        return result.Value;
+    }
+
+    /// <summary>
+    /// Select the object by path.
+    /// </summary>
+    /// <returns>The flag whether the whole path has been resolved and the selected value
+    /// (NULL if the path is not resolved).</returns>
+    protected static async ValueTask<(bool Completed, VariantValue Value)> TryGetObjectBySelectorAsync(
+        IExecutionThread thread,
+        ObjectSelectorContext context,
+        VariantValue value,
+        SelectStrategyContainer selectStrategyContainer,
+        bool restoreStack = false,
+        CancellationToken cancellationToken = default)
+    {
         var existingThread = context.ExecutionThread;
         var startLength = context.Length;
         try
         {
             context.ExecutionThread = thread;
-            var result = await GetObjectBySelectorInternalAsync(context, value, selectStrategyContainer,
+            return await GetObjectBySelectorInternalAsync(context, value, selectStrategyContainer,
                 cancellationToken);
-            return result;
         }
         catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (QueryCatException)
         {
             throw;
         }
@@ -295,27 +330,29 @@ internal partial class CreateDelegateVisitor
             context.ExecutionThread = existingThread;
         }
 
-        return VariantValue.Null;
+        return (false, VariantValue.Null);
     }
 
-    private static async ValueTask<VariantValue> GetObjectBySelectorInternalAsync(
+    private static async ValueTask<(bool Completed, VariantValue Value)> GetObjectBySelectorInternalAsync(
         ObjectSelectorContext context,
         VariantValue value,
         SelectStrategyContainer selectStrategyContainer,
         CancellationToken cancellationToken = default)
     {
-        if (selectStrategyContainer.IsEmpty || value.AsObjectUnsafe == null)
+        if (selectStrategyContainer.IsEmpty)
         {
-            return value;
+            return (true, value);
         }
 
+        // NULL start object is pushed too, so the object selector decides
+        // whether to return NULL or throw an exception (like for NULL in the middle of the path).
         context.Push(new ObjectSelectorContext.Token(value.AsObjectUnsafe));
         var hasCompleted = await selectStrategyContainer.PushToContextAsync(context, cancellationToken);
         if (!hasCompleted)
         {
-            return VariantValue.Null;
+            return (false, VariantValue.Null);
         }
 
-        return VariantValue.CreateFromObject(context.LastValue);
+        return (true, VariantValue.CreateFromObject(context.LastValue));
     }
 }
