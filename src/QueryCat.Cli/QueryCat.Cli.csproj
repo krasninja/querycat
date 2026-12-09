@@ -25,7 +25,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="System.CommandLine" Version="3.0.0" />
+    <PackageReference Include="System.CommandLine" Version="3.0.1" />
   </ItemGroup>
 
   <!-- Workaround for https://github.com/dotnet/runtime/issues/136007: the .NET 11 osx-x64 NativeAOT

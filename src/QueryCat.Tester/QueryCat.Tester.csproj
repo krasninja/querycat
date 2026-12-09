@@ -12,9 +12,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="QueryCat" Version="0.20.1" />
-    <PackageReference Include="System.CommandLine" Version="3.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.0" />
+    <PackageReference Include="QueryCat" Version="0.20.2" />
+    <PackageReference Include="System.CommandLine" Version="3.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
   </ItemGroup>
 
 </Project>
