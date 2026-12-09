@@ -8,6 +8,18 @@ Grok is a great way to parse unstructured log data into something structured and
 grok(pattern: string): object<IRowsFormatter>
 ```
 
+## Types
+
+Use the third part of the expression to set a column type: `%{INT:port:int}`. Supported types are `int`, `float`, `datetime` and `str`.
+
+Without an explicit type, some standard patterns are converted automatically:
+
+- integer: `INT`, `POSINT`, `NONNEGINT`, `BASE16NUM`, `YEAR`, `MONTHNUM`, `MONTHNUM2`, `MONTHDAY`, `HOUR`, `MINUTE`, `SECOND`;
+- float: `BASE16FLOAT`;
+- timestamp: `TIMESTAMP_ISO8601`, `DATE`, `DATE_US`, `DATE_EU`, `DATESTAMP`, `DATESTAMP_RFC822`, `DATESTAMP_RFC2822`, `DATESTAMP_OTHER`, `DATESTAMP_EVENTLOG`, `HTTPDATE`, `HTTPDERROR_DATE`, `SYSLOGTIMESTAMP`.
+
+Values that cannot be converted become `NULL`. Timestamps without a time zone are treated as UTC. `SYSLOGTIMESTAMP` (`Dec  9 14:03:11`) has no year, so the current year is used; if the date is later than today, the previous year is used (for example, December logs read in January).
+
 ## Example
 
 **Parse systemd journal**

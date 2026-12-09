@@ -99,14 +99,14 @@ internal sealed partial class GrokInput : IRowsInput, IRowsIteratorParent
                         break;
                     case "TIMESTAMP_ISO8601":
                         column.DataType = DataType.Timestamp;
-                        converter = v => TryParseDateTimeOffsetOrNull(v.AsString, "yyyy-MM-ddTHH:mm:sszzzz");
+                        // The pattern allows space separator, fraction of a second and no time zone, use the generic parser.
+                        converter = v => TryParseDateTimeOffsetOrNull(v.AsString);
                         break;
                     case "DATE":
                         column.DataType = DataType.Timestamp;
                         converter = v =>
                         {
-                            var result = TryParseDateTimeOffsetOrNull(v.AsString,
-                                "M/d/yyyy", "M-d-yyyy", "d.M.yyyy", "d/M/yyyy", "d-M-yyyy");
+                            var result = TryParseDateTimeOffsetOrNull(v.AsString, GrokDateTimeParser.DateFormats);
                             if (result.IsNull)
                             {
                                 result = TryParseDateTimeOffsetOrNull(v.AsString);
@@ -127,12 +127,29 @@ internal sealed partial class GrokInput : IRowsInput, IRowsIteratorParent
                         converter = v => TryParseDateTimeOffsetOrNull(v.AsString, "yyyyMMddHHmmss");
                         break;
                     case "DATESTAMP":
-                    case "DATESTAMP_RFC822":
-                    case "DATESTAMP_OTHER":
-                    case "HTTPDERROR_DATE":
-                    case "SYSLOGTIMESTAMP":
-                        // TODO:
+                        column.DataType = DataType.Timestamp;
+                        converter = v => GrokDateTimeParser.ParseDateStamp(v.AsString);
                         break;
+                    case "DATESTAMP_RFC822":
+                        column.DataType = DataType.Timestamp;
+                        converter = v => GrokDateTimeParser.ParseRfc822(v.AsString);
+                        break;
+                    case "DATESTAMP_OTHER":
+                        column.DataType = DataType.Timestamp;
+                        converter = v => GrokDateTimeParser.ParseOther(v.AsString);
+                        break;
+                    case "HTTPDERROR_DATE":
+                        column.DataType = DataType.Timestamp;
+                        converter = v => GrokDateTimeParser.ParseHttpdError(v.AsString);
+                        break;
+                    case "SYSLOGTIMESTAMP":
+                    {
+                        column.DataType = DataType.Timestamp;
+                        // Resolve the year against the same moment for the whole input.
+                        var now = DateTimeOffset.UtcNow;
+                        converter = v => GrokDateTimeParser.ParseSyslogTimestamp(v.AsString, now);
+                        break;
+                    }
                 }
             }
 
@@ -240,7 +257,9 @@ internal sealed partial class GrokInput : IRowsInput, IRowsIteratorParent
             pattern = GrokPatternRegex().Replace(pattern, match =>
             {
                 var localPatternName = match.Groups[1].Value;
-                return FindPattern(localPatternName);
+                // Group the nested pattern, otherwise top-level alternation like in DATE ("%{DATE_US}|%{DATE_EU}")
+                // would split the outer pattern.
+                return $"(?:{FindPattern(localPatternName)})";
             });
         }
 
