@@ -4,6 +4,7 @@
 
 | Name and Description |
 | --- |
+| `auto(): object<IRowsFormatter>`<br /><br /> Tries to detect formatter by testing well-known patterns. |
 | `clef(): object<IRowsFormatter>`<br /><br /> Compact log event formatter (CLEF). |
 | `csv(has_header?: boolean): object<IRowsFormatter>`<br /><br /> Comma separated values (CSV) format. |
 | `iisw3c(): object<IRowsFormatter>`<br /><br /> IIS W3C log files formatter. |

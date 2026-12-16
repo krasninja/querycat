@@ -1,0 +1,6 @@
+expected: |
+  10.1.1.1,GET,/apache_pb.gif,200,2326
+  10.1.1.2,POST,/submit,200,512
+query: |
+  select clientip, verb, request, response, bytes from
+    read_text(E'10.1.1.1 - frank [10/Oct/2000:13:55:36 -0700] "GET /apache_pb.gif HTTP/1.0" 200 2326\n10.1.1.2 - - [10/Oct/2000:13:56:36 -0700] "POST /submit HTTP/1.0" 200 512', fmt => auto());

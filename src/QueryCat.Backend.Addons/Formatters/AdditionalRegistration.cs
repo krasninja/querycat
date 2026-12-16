@@ -6,6 +6,7 @@ public static class AdditionalRegistration
 {
     public static void Register(IFunctionsManager functionsManager)
     {
+        AutoRowsFormatter.RegisterFunctions(functionsManager);
         ClefFormatter.RegisterFunctions(functionsManager);
         GrokFormatter.RegisterFunctions(functionsManager);
         IISW3CFormatter.RegisterFunctions(functionsManager);

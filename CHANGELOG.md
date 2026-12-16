@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `auto` formatter that parses the following log formats: syslog, apache_access, apache_error, nginx_access, nginx_error, log4j, logback, nlog, serilog, python.
+
 ## [0.20.2] - 2026-12-09
 
 ### Added

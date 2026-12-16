@@ -1,0 +1,5 @@
+expected: |
+  myhost,sshd,1234,Accepted password for user
+query: |
+  select hostname, program, pid, message from
+    read_text('Dec 11 10:00:00 myhost sshd[1234]: Accepted password for user', fmt => auto());

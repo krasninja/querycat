@@ -47,7 +47,7 @@ internal sealed partial class GrokInput : IRowsInput, IRowsIteratorParent
     public GrokInput(Stream stream, string pattern, string? key = null)
     {
         var regex = GrokPatternRegex().Replace(pattern, GrokEvaluation);
-        _grokImpl = new RegexpInput(stream, regex, key);
+        _grokImpl = new RegexpInput(stream, regex, key: key);
     }
 
     private Func<VariantValue, VariantValue>?[] CreateCustomConverters()
@@ -242,9 +242,10 @@ internal sealed partial class GrokInput : IRowsInput, IRowsIteratorParent
         return FindGlobalPattern(name);
     }
 
-    private string EvalPattern(string patternName)
+    internal static string EvalPattern(string patternName, Func<string, string>? resolvePattern = null)
     {
-        var pattern = FindPattern(patternName);
+        resolvePattern ??= FindGlobalPattern;
+        var pattern = resolvePattern(patternName);
         if (pattern == string.Empty)
         {
             throw new QueryCatException($"Cannot find pattern with name '{patternName}'.");
@@ -259,11 +260,33 @@ internal sealed partial class GrokInput : IRowsInput, IRowsIteratorParent
                 var localPatternName = match.Groups[1].Value;
                 // Group the nested pattern, otherwise top-level alternation like in DATE ("%{DATE_US}|%{DATE_EU}")
                 // would split the outer pattern.
-                return $"(?:{FindPattern(localPatternName)})";
+                return $"(?:{resolvePattern(localPatternName)})";
             });
         }
 
         return pattern;
+    }
+
+    /// <summary>
+    /// Evaluate Grok expression (for example, "%{POSINT:pid:int}") into a regular expression.
+    /// Unlike the constructor it does not register semantic types, so it can be used to
+    /// test patterns against sample data.
+    /// </summary>
+    /// <param name="expression">Grok expression.</param>
+    /// <returns>Regular expression.</returns>
+    internal static string EvalExpression(string expression)
+    {
+        return GrokPatternRegex().Replace(expression, static match =>
+        {
+            var patternName = match.Groups[1].Value;
+            var semantic = match.Groups[2].Value;
+            if (string.IsNullOrEmpty(semantic))
+            {
+                semantic = patternName;
+                patternName = "DATA";
+            }
+            return $"(?<{semantic}>{EvalPattern(patternName)})";
+        });
     }
 
     private string GrokEvaluation(Match match)
@@ -280,7 +303,7 @@ internal sealed partial class GrokInput : IRowsInput, IRowsIteratorParent
         {
             AddColumnUserType(semantic, type.ToString());
         }
-        var pattern = EvalPattern(patternName);
+        var pattern = EvalPattern(patternName, FindPattern);
         _semanticPatternNameMap[semantic] = patternName;
         return semantic.Length > 0 ? $"(?<{semantic}>{pattern})" : $"(?<{patternName}>{pattern})";
     }
