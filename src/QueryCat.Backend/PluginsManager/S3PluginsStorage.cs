@@ -8,7 +8,7 @@ namespace QueryCat.Backend.PluginsManager;
 /// <summary>
 /// Query S3 compatible storage (Yandex Cloud by default) to fetch plugins.
 /// </summary>
-internal sealed class S3PluginsStorage : IPluginsStorage, IDisposable
+public sealed class S3PluginsStorage : IPluginsStorage, IDisposable
 {
     private const string PluginsStorageUri = @"https://querycat.storage.yandexcloud.net/";
 
