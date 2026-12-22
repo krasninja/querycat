@@ -1,0 +1,4 @@
+expected: |
+  6
+query: |
+  select count(*) from 'log4j.log'

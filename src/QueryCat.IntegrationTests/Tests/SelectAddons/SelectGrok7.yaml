@@ -1,0 +1,7 @@
+expected: |
+  alpha,1,extra line
+  beta,2,
+query: |
+  select word, code, data from
+    read_text(E'alpha 1\nextra line\nbeta 2',
+    fmt => grok('%{WORD:word} %{INT:code:int}', append_unmatched => true));

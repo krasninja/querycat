@@ -1,6 +1,6 @@
 expected: |
-  ERROR,com.example.App,Something failed
-  ,,
+  ERROR,com.example.App,"Something failed
+    at com.example.App.run(App.java:10)"
 query: |
   select loglevel, logger, message from
     read_text(E'2026-12-11 10:00:00,123 ERROR [main] com.example.App - Something failed\n  at com.example.App.run(App.java:10)', fmt => auto());

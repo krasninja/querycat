@@ -44,10 +44,43 @@ internal sealed partial class GrokInput : IRowsInput, IRowsIteratorParent
         }
     }
 
-    public GrokInput(Stream stream, string pattern, string? key = null)
+    public GrokInput(Stream stream, string pattern, string? key = null, bool appendUnmatchedLines = false)
     {
         var regex = GrokPatternRegex().Replace(pattern, GrokEvaluation);
-        _grokImpl = new RegexpInput(stream, regex, key: key);
+        _grokImpl = new RegexpInput(stream, regex, key: key, configureColumns: ConfigureColumns)
+        {
+            AppendUnmatchedLines = appendUnmatchedLines,
+        };
+    }
+
+    private void ConfigureColumns(IReadOnlyList<Column> columns)
+    {
+        foreach (var column in columns)
+        {
+            column.DataType = GetColumnType(column);
+        }
+    }
+
+    private DataType GetColumnType(Column column)
+    {
+        if (_userTypesMap.TryGetValue(column.Name, out var type))
+        {
+            return type;
+        }
+        if (!_semanticPatternNameMap.TryGetValue(column.Name, out var patternName))
+        {
+            return column.DataType;
+        }
+        return patternName switch
+        {
+            "INT" or "MONTHNUM" or "MONTHNUM2" or "MONTHDAY" or "YEAR" or "HOUR" or "MINUTE" or "SECOND"
+                or "BASE16NUM" or "POSINT" or "NONNEGINT" => DataType.Integer,
+            "BASE16FLOAT" => DataType.Float,
+            "DATE_EU" or "DATE_US" or "TIMESTAMP_ISO8601" or "DATE" or "DATESTAMP_RFC2822" or "HTTPDATE"
+                or "DATESTAMP_EVENTLOG" or "DATESTAMP" or "DATESTAMP_RFC822" or "DATESTAMP_OTHER" or "HTTPDERROR_DATE"
+                or "SYSLOGTIMESTAMP" => DataType.Timestamp,
+            _ => column.DataType,
+        };
     }
 
     private Func<VariantValue, VariantValue>?[] CreateCustomConverters()
@@ -55,13 +88,13 @@ internal sealed partial class GrokInput : IRowsInput, IRowsIteratorParent
         var localConverters = new List<Func<VariantValue, VariantValue>?>();
         foreach (var column in Columns)
         {
+            column.DataType = GetColumnType(column);
             Func<VariantValue, VariantValue>? converter = null;
 
             // Set type based on user input pattern (like %{DATA:port:int}).
             // It is filled during grok pattern parsing.
             if (_userTypesMap.TryGetValue(column.Name, out var type))
             {
-                column.DataType = type;
                 converter = v => v.Cast(type);
             }
 
@@ -82,28 +115,22 @@ internal sealed partial class GrokInput : IRowsInput, IRowsIteratorParent
                     case "BASE16NUM":
                     case "POSINT":
                     case "NONNEGINT":
-                        column.DataType = DataType.Integer;
                         converter = v => TryCastVariantValueOrNull(v, DataType.Integer);
                         break;
                     case "BASE16FLOAT":
-                        column.DataType = DataType.Float;
                         converter = v => TryCastVariantValueOrNull(v, DataType.Float);
                         break;
                     case "DATE_EU":
-                        column.DataType = DataType.Timestamp;
                         converter = v => TryParseDateTimeOffsetOrNull(v.AsString, "d.M.yyyy", "d/M/yyyy", "d-M-yyyy");
                         break;
                     case "DATE_US":
-                        column.DataType = DataType.Timestamp;
                         converter = v => TryParseDateTimeOffsetOrNull(v.AsString, "M/d/yyyy", "M-d-yyyy");
                         break;
                     case "TIMESTAMP_ISO8601":
-                        column.DataType = DataType.Timestamp;
                         // The pattern allows space separator, fraction of a second and no time zone, use the generic parser.
                         converter = v => TryParseDateTimeOffsetOrNull(v.AsString);
                         break;
                     case "DATE":
-                        column.DataType = DataType.Timestamp;
                         converter = v =>
                         {
                             var result = TryParseDateTimeOffsetOrNull(v.AsString, GrokDateTimeParser.DateFormats);
@@ -115,36 +142,28 @@ internal sealed partial class GrokInput : IRowsInput, IRowsIteratorParent
                         };
                         break;
                     case "DATESTAMP_RFC2822":
-                        column.DataType = DataType.Timestamp;
                         converter = v => TryParseDateTimeOffsetOrNull(v.AsString, "ddd, dd MMM yyyy HH:mm:ss zzz");
                         break;
                     case "HTTPDATE":
-                        column.DataType = DataType.Timestamp;
                         converter = v => TryParseDateTimeOffsetOrNull(v.AsString, "d/MMMM/yyyy':'H':'m':'s zzz");
                         break;
                     case "DATESTAMP_EVENTLOG":
-                        column.DataType = DataType.Timestamp;
                         converter = v => TryParseDateTimeOffsetOrNull(v.AsString, "yyyyMMddHHmmss");
                         break;
                     case "DATESTAMP":
-                        column.DataType = DataType.Timestamp;
                         converter = v => GrokDateTimeParser.ParseDateStamp(v.AsString);
                         break;
                     case "DATESTAMP_RFC822":
-                        column.DataType = DataType.Timestamp;
                         converter = v => GrokDateTimeParser.ParseRfc822(v.AsString);
                         break;
                     case "DATESTAMP_OTHER":
-                        column.DataType = DataType.Timestamp;
                         converter = v => GrokDateTimeParser.ParseOther(v.AsString);
                         break;
                     case "HTTPDERROR_DATE":
-                        column.DataType = DataType.Timestamp;
                         converter = v => GrokDateTimeParser.ParseHttpdError(v.AsString);
                         break;
                     case "SYSLOGTIMESTAMP":
                     {
-                        column.DataType = DataType.Timestamp;
                         // Resolve the year against the same moment for the whole input.
                         var now = DateTimeOffset.UtcNow;
                         converter = v => GrokDateTimeParser.ParseSyslogTimestamp(v.AsString, now);

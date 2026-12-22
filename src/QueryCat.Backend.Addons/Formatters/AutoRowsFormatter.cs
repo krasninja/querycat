@@ -34,9 +34,9 @@ internal sealed class AutoRowsFormatter : IRowsFormatter
         public string RecordStart { get; init; } = string.Empty;
 
         /// <summary>
-        /// Configure column attributes. Optional.
+        /// Append lines that do not match the pattern to the previous row.
         /// </summary>
-        public Action<IRowsSchema>? ConfigureAttributes { get; init; }
+        public bool AppendUnmatchedLines { get; init; }
     }
 
     [SafeFunction]
@@ -82,7 +82,8 @@ internal sealed class AutoRowsFormatter : IRowsFormatter
                 if (TestPattern(formatPattern, pattern, sampleLines))
                 {
                     _logger.LogTrace("Use pattern '{Pattern}'.", formatPattern.Name);
-                    return new GrokFormatter(pattern);
+                    var formatter = new GrokFormatter(pattern, formatPattern.AppendUnmatchedLines);
+                    return formatter;
                 }
             }
         }
@@ -182,7 +183,11 @@ internal sealed class AutoRowsFormatter : IRowsFormatter
             GrokPatterns:
             [
                 "\\[%{HTTPDERROR_DATE:timestamp}\\] \\[%{DATA:loglevel}\\](?: \\[pid %{POSINT:pid:int}(?::tid %{POSINT:tid:int})?\\])?(?: \\[client %{IPORHOST:clientip}(?::%{POSINT:port:int})?\\])? %{GREEDYDATA:message}",
-            ]),
+            ])
+        {
+            RecordStart = @"^\[(?:Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Sat(?:urday)?|Sun(?:day)?) ",
+            AppendUnmatchedLines = true,
+        },
 
         // nginx_access
         new(
@@ -199,7 +204,11 @@ internal sealed class AutoRowsFormatter : IRowsFormatter
             GrokPatterns:
             [
                 "%{DATA:timestamp:datetime} \\[%{LOGLEVEL:loglevel}\\] %{POSINT:pid:int}#%{POSINT:tid:int}: (?:\\*%{NONNEGINT:connection:int} )?%{GREEDYDATA:message}",
-            ]),
+            ])
+        {
+            RecordStart = @"^\d{4}/\d{2}/\d{2} ",
+            AppendUnmatchedLines = true,
+        },
 
         // log4j
         new(
@@ -211,6 +220,7 @@ internal sealed class AutoRowsFormatter : IRowsFormatter
             ])
         {
             RecordStart = @"^\d{4}-\d{2}-\d{2}",
+            AppendUnmatchedLines = true,
         },
 
         // logback
@@ -222,6 +232,7 @@ internal sealed class AutoRowsFormatter : IRowsFormatter
             ])
         {
             RecordStart = @"^\d{4}-\d{2}-\d{2}",
+            AppendUnmatchedLines = true,
         },
 
         // nlog
@@ -234,6 +245,7 @@ internal sealed class AutoRowsFormatter : IRowsFormatter
             ])
         {
             RecordStart = @"^\d{4}-\d{2}-\d{2}",
+            AppendUnmatchedLines = true,
         },
 
         // serilog
@@ -246,6 +258,7 @@ internal sealed class AutoRowsFormatter : IRowsFormatter
             ])
         {
             RecordStart = @"^\d{4}-\d{2}-\d{2}",
+            AppendUnmatchedLines = true,
         },
 
         // python
@@ -258,6 +271,7 @@ internal sealed class AutoRowsFormatter : IRowsFormatter
             ])
         {
             RecordStart = @"^\d{4}-\d{2}-\d{2}",
+            AppendUnmatchedLines = true,
         },
     ];
 

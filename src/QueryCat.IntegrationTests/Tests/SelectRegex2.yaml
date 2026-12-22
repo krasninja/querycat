@@ -1,0 +1,9 @@
+expected: |
+  1,"xxx
+  cont1
+  cont2"
+  2,yyy
+query: |
+  select id, val from
+    read_text(E'1,xxx\ncont1\ncont2\n2,yyy',
+    fmt => regex('^(?<id>\d+),(?<val>.+)$', append_unmatched => true));

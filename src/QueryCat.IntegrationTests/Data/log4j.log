@@ -1,0 +1,10 @@
+2026-12-14 10:15:23,481 INFO  [main] com.example.Application - App start
+2026-12-14 10:15:23,795 DEBUG [main] com.example.config.AppConfig - Load config: config.yml
+2026-12-14 10:15:24,112 INFO  [http-nio-8080-exec-1] com.example.controller.UserController - Get query: GET /users/42
+2026-12-14 10:15:24,126 WARN  [http-nio-8080-exec-1] com.example.service.UserService - User not found: id=42
+2026-12-14 10:15:25,340 ERROR [pool-1-thread-1] com.example.service.PaymentService - Cannot proceed the payment: paymentId=10018
+java.net.SocketTimeoutException: Read timed out
+    at java.base/java.net.SocketInputStream.socketRead0(Native Method)
+    at java.base/java.net.SocketInputStream.read(SocketInputStream.java:151)
+    at com.example.service.PaymentService.process(PaymentService.java:67)
+2026-12-14 10:15:25,355 INFO  [main] com.example.Application - App stop
