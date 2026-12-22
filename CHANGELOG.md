@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `auto` formatter that parses the following log formats: syslog, apache_access, apache_error, nginx_access, nginx_error, log4j, logback, nlog, serilog, python. Multiline entries (like stack traces) are appended to the previous record.
+- OAuth2: when the token response has no `expires_in`, the access token is decoded as JWT and its `exp` claim is used as the token expiration time.
 
 ## [0.20.2] - 2026-12-09
 

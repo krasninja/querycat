@@ -373,7 +373,56 @@ public sealed class OAuth2Client
         => Convert.ToBase64String(data).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     /// <summary>
-    /// Create stored token from token response.
+    /// Try to extract the expiration time ("exp" claim, RFC 7519) from a JWT access token.
+    /// </summary>
+    /// <param name="accessToken">Access token.</param>
+    /// <returns>Expiration time in Unix seconds or null if the token is not a JWT or has no "exp" claim.</returns>
+    private static long? TryGetJwtExpiration(string accessToken)
+    {
+        if (string.IsNullOrEmpty(accessToken))
+        {
+            return null;
+        }
+        var parts = accessToken.Split('.');
+        if (parts.Length != 3 || string.IsNullOrEmpty(parts[1]))
+        {
+            return null;
+        }
+        try
+        {
+            var payload = parts[1].Replace('-', '+').Replace('_', '/');
+            payload = (payload.Length % 4) switch
+            {
+                2 => payload + "==",
+                3 => payload + "=",
+                _ => payload,
+            };
+            using var document = JsonDocument.Parse(Convert.FromBase64String(payload));
+            if (document.RootElement.ValueKind != JsonValueKind.Object ||
+                !document.RootElement.TryGetProperty("exp", out var exp))
+            {
+                return null;
+            }
+            if (exp.ValueKind == JsonValueKind.Number && exp.TryGetInt64(out var number))
+            {
+                return number;
+            }
+            if (exp.ValueKind == JsonValueKind.String
+                && long.TryParse(exp.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out number))
+            {
+                return number;
+            }
+            return null;
+        }
+        catch (Exception ex) when (ex is FormatException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Create stored token from token response. If the response does not contain expiration,
+    /// try to decode the access token as JWT and use its "exp" claim.
     /// </summary>
     /// <param name="response">Token response.</param>
     /// <param name="previous">Previous token to keep refresh token if the new one is not issued.</param>
@@ -384,6 +433,10 @@ public sealed class OAuth2Client
             ? response.Scope.Split([' ', ','],
                 StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList()
             : previous?.Scopes;
+        var expiresAt = response.ExpiresIn > 0
+            ? DateTimeOffset.UtcNow.AddSeconds(response.ExpiresIn.Value).ToUnixTimeSeconds()
+            : (long?)null;
+        expiresAt ??= TryGetJwtExpiration(response.AccessToken);
         return new StoredAuthToken
         {
             Type = AuthType.OAuth2,
@@ -392,9 +445,7 @@ public sealed class OAuth2Client
             RefreshToken =
                 (!string.IsNullOrEmpty(response.RefreshToken) ? response.RefreshToken : previous?.RefreshToken) ??
                 string.Empty,
-            ExpiresAt = response.ExpiresIn > 0
-                ? DateTimeOffset.UtcNow.AddSeconds(response.ExpiresIn.Value).ToUnixTimeSeconds()
-                : null,
+            ExpiresAt = expiresAt,
             Scopes = scopes ?? [],
             ClientId = previous?.ClientId ?? string.Empty,
             ClientSecret = previous?.ClientSecret ?? string.Empty,
