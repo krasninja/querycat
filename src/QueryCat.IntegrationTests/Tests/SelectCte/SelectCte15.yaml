@@ -1,0 +1,8 @@
+expected: |
+  1,1
+  2,2
+  3,3
+query: |
+  -- Self-join of a recursive CTE.
+  with recursive t(n) as (select 1 union all select n + 1 from t where n < 3)
+  select a.n, b.n from t a inner join t b on a.n = b.n;

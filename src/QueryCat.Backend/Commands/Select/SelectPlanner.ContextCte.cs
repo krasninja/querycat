@@ -11,18 +11,18 @@ namespace QueryCat.Backend.Commands.Select;
 
 internal sealed partial class SelectPlanner
 {
-    private async Task ContextCte_PrepareInputListAsync(SelectCommandContext context, SelectQuerySpecificationNode node,
+    private async Task ContextCte_PrepareInputListAsync(SelectCommandContext context, SelectWithListNode? withListNode,
         CancellationToken cancellationToken)
     {
-        if (node.WithNode == null)
+        if (withListNode == null)
         {
             return;
         }
 
-        foreach (var withNode in node.WithNode.WithNodes)
+        foreach (var withNode in withListNode.WithNodes)
         {
             var processedAsRecursive = false;
-            if (node.WithNode.IsRecursive)
+            if (withListNode.IsRecursive)
             {
                 processedAsRecursive = await ContextCte_PrepareInputRecursiveListAsync(context, withNode, cancellationToken);
             }
@@ -39,9 +39,10 @@ internal sealed partial class SelectPlanner
     {
         var rowsIterator = await CreateIteratorAsync(withNode.QueryNode, context, cancellationToken);
         ContextCte_FixColumnsNames(withNode.ColumnNodes, rowsIterator);
+        var rowsFrame = await rowsIterator.ToFrameAsync(cancellationToken);
         var cte = new CommonTableExpression(
             withNode.Name,
-            rowsIterator);
+            rowsFrame);
         context.CteList.Add(cte);
     }
 
@@ -67,7 +68,8 @@ internal sealed partial class SelectPlanner
         // Add it into CTE list. Instead of exposing RowsIterator we wrap it into proxy.
         // By switching that proxy to new rows set we evaluate recursive iterator with the new result.
         var proxyRowsIterator = new ProxyRowsIterator(new EmptyRowsIterator(initialQueryCommandContext.CurrentIterator));
-        context.CteList.Add(new CommonTableExpression(withNode.Name, proxyRowsIterator));
+        var proxyCte = new CommonTableExpression(withNode.Name, proxyRowsIterator);
+        context.CteList.Add(proxyCte);
 
         // Then prepare iterator for recursive part.
         var rightIterator = await CreateIteratorAsync(combineNode.RightQueryNode, context, cancellationToken);
@@ -108,7 +110,10 @@ internal sealed partial class SelectPlanner
             await rightIterator.ResetAsync(cancellationToken);
         }
 
-        proxyRowsIterator.Set(totalResult.GetIterator());
+        // Replace the temporary proxy with the materialized result, so each reference
+        // gets its own independent cursor.
+        context.CteList.Remove(proxyCte);
+        context.CteList.Add(new CommonTableExpression(withNode.Name, totalResult));
         return true;
     }
 

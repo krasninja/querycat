@@ -39,7 +39,7 @@ internal sealed partial class SelectPlanner
         await Misc_TransformAsync(node, cancellationToken);
         var context = Context_CreateInitialContext(node, parentContext);
         await Context_InitializeRowsInputsAsync(context, node, cancellationToken);
-        await ContextCte_PrepareInputListAsync(context, node, cancellationToken);
+        await ContextCte_PrepareInputListAsync(context, node.WithNode, cancellationToken);
         await Context_PrepareInitialInputsAsync(context, node, cancellationToken);
         return context;
     }
@@ -51,6 +51,7 @@ internal sealed partial class SelectPlanner
     {
         var context = Context_CreateInitialContext(node, parentContext);
         await Context_InitializeRowsInputsAsync(context, node, cancellationToken);
+        await ContextCte_PrepareInputListAsync(context, node.WithNode, cancellationToken);
         return context;
     }
 
@@ -171,11 +172,17 @@ internal sealed partial class SelectPlanner
         {
             return [];
         }
-        var rowsInput = commonTableExpression.RowsInputProxy;
-        if (idNode is ISelectAliasNode aliasNode)
+        // Each reference gets its own input with an independent cursor over the materialized CTE result.
+        var rowsInput = commonTableExpression.CreateRowsInput();
+        var alias = idNode is ISelectAliasNode aliasNode ? aliasNode.Alias : string.Empty;
+        Context_SetAlias(rowsInput, alias);
+        var rowsInputContext = new SelectInputQueryContext(rowsInput, ExecutionThread.Options)
         {
-            Context_SetAlias(rowsInput, aliasNode.Alias);
-        }
+            Alias = alias,
+            InputSourceIdentifier = idNode.FullName,
+        };
+        rowsInput.QueryContext = rowsInputContext;
+        context.AddInput(rowsInputContext);
         return await Context_CreateJoinedInputsAsync(context, rowsInput,
             (idNode as SelectIdentifierExpressionNode)?.JoinedNodes ?? [], cancellationToken);
     }

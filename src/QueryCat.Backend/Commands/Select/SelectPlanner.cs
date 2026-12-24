@@ -134,8 +134,11 @@ internal sealed partial class SelectPlanner
         CancellationToken cancellationToken = default)
     {
         var context = await Context_CreateAsync(node, parentContext, cancellationToken);
-        var leftIterator = await CreateIteratorAsync(node.LeftQueryNode, parentContext, cancellationToken);
-        var rightIterator = await CreateIteratorAsync(node.RightQueryNode, parentContext, cancellationToken);
+        // CTEs defined on the combine node (WITH ... SELECT ... UNION SELECT ...) must be
+        // visible to both branches, so make the combine context their parent.
+        var branchesParentContext = node.WithNode != null ? context : parentContext;
+        var leftIterator = await CreateIteratorAsync(node.LeftQueryNode, branchesParentContext, cancellationToken);
+        var rightIterator = await CreateIteratorAsync(node.RightQueryNode, branchesParentContext, cancellationToken);
         var combineRowsIterator = new CombineRowsIterator(
             leftIterator,
             rightIterator,

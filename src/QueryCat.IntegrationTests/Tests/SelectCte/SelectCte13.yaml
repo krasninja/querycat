@@ -1,0 +1,9 @@
+expected: |
+  1
+  2
+  1
+  2
+query: |
+  -- UNION ALL of the same CTE inside a subquery.
+  with cte as (select 1 as x union all select 2)
+  select * from (select * from cte union all select * from cte) t;

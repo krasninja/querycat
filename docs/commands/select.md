@@ -24,7 +24,16 @@ SELECT [ ALL | DISTINCT [ ON ( expression [, ...] ) ] ] [ TOP number ]
 
 ## WITH
 
-The WITH clause allows you to specify one or more subqueries that can be referenced by name in the primary query. The recursive syntax is also supported.
+The WITH clause allows you to specify one or more subqueries (common table expressions, CTE) that can be referenced by name in the primary query. The recursive syntax is also supported.
+
+Each CTE is evaluated once and its result is materialized in memory. A CTE can be referenced multiple times (for example, joined with itself or used in several subqueries); every reference gets its own independent cursor and can have its own alias:
+
+```sql
+WITH t AS (SELECT 1 AS x UNION ALL SELECT 2)
+SELECT a.x, b.x FROM t a INNER JOIN t b ON a.x = b.x
+```
+
+Since the result is materialized, keep in mind that very large CTE results consume memory.
 
 ## SELECT
 

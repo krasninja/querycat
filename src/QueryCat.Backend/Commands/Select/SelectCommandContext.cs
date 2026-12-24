@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using QueryCat.Backend.Ast.Nodes.Select;
 using QueryCat.Backend.Commands.Select.Visitors;
 using QueryCat.Backend.Core.Data;
@@ -235,7 +236,7 @@ internal sealed class SelectCommandContext(SelectQueryNode queryNode) : CommandC
     /// <param name="name">Common table expression name.</param>
     /// <param name="commonTableExpression">Found common table expression.</param>
     /// <returns>Returns <c>true</c> if found, <c>false</c> otherwise.</returns>
-    internal bool TryGetCommonTableExpression(string name, out CommonTableExpression commonTableExpression)
+    internal bool TryGetCommonTableExpression(string name, [NotNullWhen(true)] out CommonTableExpression? commonTableExpression)
     {
         foreach (var context in GetParents())
         {
@@ -247,7 +248,7 @@ internal sealed class SelectCommandContext(SelectQueryNode queryNode) : CommandC
             }
         }
 
-        commonTableExpression = default;
+        commonTableExpression = null;
         return false;
     }
 

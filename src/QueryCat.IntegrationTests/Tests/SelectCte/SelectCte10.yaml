@@ -1,0 +1,7 @@
+expected: |
+  1,1
+  2,2
+query: |
+  -- Self-join: each CTE reference must get its own cursor and alias.
+  with cte as (select 1 as x union all select 2)
+  select a.x, b.x from cte a inner join cte b on a.x = b.x;

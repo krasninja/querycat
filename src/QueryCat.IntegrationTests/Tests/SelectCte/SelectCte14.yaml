@@ -1,0 +1,6 @@
+expected: |
+  2
+query: |
+  -- Subquery on the same CTE must not reset/exhaust the outer query cursor.
+  with cte as (select 1 as x union all select 2)
+  select x from cte where x in (select x from cte where x = 2);

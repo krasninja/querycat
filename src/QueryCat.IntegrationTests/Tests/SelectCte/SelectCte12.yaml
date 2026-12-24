@@ -1,0 +1,9 @@
+expected: |
+  1
+  2
+  1
+  2
+query: |
+  -- Top-level UNION ALL of the same CTE: WITH must be visible to both branches.
+  with cte as (select 1 as x union all select 2)
+  select * from cte union all select * from cte;

@@ -1,0 +1,9 @@
+expected: |
+  1,1
+  1,2
+  2,1
+  2,2
+query: |
+  -- Comma join (cross product) of the same CTE.
+  with cte as (select 1 as x union all select 2)
+  select a.x, b.x from cte a, cte b order by 1, 2;
