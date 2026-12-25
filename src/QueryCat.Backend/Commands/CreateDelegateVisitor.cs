@@ -253,7 +253,7 @@ internal partial class CreateDelegateVisitor : AstVisitor
             var context = new ObjectSelectorContext();
             node.SetAttribute(ObjectSelectorKey, context);
             var strategies = GetObjectSelectStrategies(node, NodeIdFuncMap);
-            NodeIdFuncMap[node.Id] = new ObjectSelectFuncUnit(node.Name, node.Type, strategies, context);
+            NodeIdFuncMap[node.Id] = new ObjectSelectFuncUnit(node.Name, node.Type, strategies, ExecutionThread.TopScope, context);
             return;
         }
 

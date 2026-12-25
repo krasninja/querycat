@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Referencing the same CTE (WITH clause element) more than once.
 - CTEs defined before a top-level UNION/EXCEPT/INTERSECT (`WITH ... SELECT ... UNION SELECT ...`) were not visible to the query branches.
+- Parameters passed to `RunAsync` were resolved as NULL in SELECT expressions when the rows were read after the call.
 
 ## [0.20.2] - 2026-12-09
 

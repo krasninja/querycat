@@ -207,6 +207,7 @@ internal partial class CreateDelegateVisitor
         private readonly SelectStrategyContainer _strategies;
         private readonly ObjectSelectorContext _context;
         private readonly string _variableName;
+        private readonly IExecutionScope _capturedScope;
 
         /// <inheritdoc />
         public DataType OutputType { get; }
@@ -215,18 +216,23 @@ internal partial class CreateDelegateVisitor
             string variableName,
             DataType outputType,
             SelectStrategyContainer strategies,
+            IExecutionScope capturedScope,
             ObjectSelectorContext context)
         {
             _strategies = strategies;
             OutputType = outputType;
             _context = context;
             _variableName = variableName;
+            _capturedScope = capturedScope;
         }
 
         /// <inheritdoc />
         public async ValueTask<VariantValue> InvokeAsync(IExecutionThread thread, CancellationToken cancellationToken = default)
         {
-            var startObject = thread.GetVariable(_variableName);
+            if (!thread.TopScope.TryGetVariable(_variableName, out var startObject))
+            {
+                _capturedScope.TryGetVariable(_variableName, out startObject);
+            }
             var result = await GetObjectBySelectorAsync(thread, _context, startObject, _strategies, true, cancellationToken);
             return result;
         }
