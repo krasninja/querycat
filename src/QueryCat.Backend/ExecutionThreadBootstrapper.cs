@@ -37,7 +37,8 @@ public sealed class ExecutionThreadBootstrapper(ExecutionOptions? options = null
     private int _cacheSize;
     private int _maxQueryLength;
 
-    private readonly List<Action<IFunctionsManager>> _registrations = new();
+    private readonly List<Action<IFunctionsManager>> _functionsRegistrations = new();
+    private readonly List<Action<IAuthProvidersRegistry>> _authProvidersRegistrations = new();
 
     private Func<IExecutionThread, PluginsLoader> _pluginsLoaderFactory = _ => NullPluginsLoader.Instance;
 
@@ -130,7 +131,19 @@ public sealed class ExecutionThreadBootstrapper(ExecutionOptions? options = null
     /// <returns>The instance of <see cref="ExecutionThreadBootstrapper" />.</returns>
     public ExecutionThreadBootstrapper WithRegistrations(params IEnumerable<Action<IFunctionsManager>> registrations)
     {
-        _registrations.AddRange(registrations);
+        _functionsRegistrations.AddRange(registrations);
+        return this;
+    }
+
+    /// <summary>
+    /// Add authentication providers registrations. They are applied to the providers registry
+    /// of the authentication tokens manager (see <see cref="WithAuthTokenManager" />).
+    /// </summary>
+    /// <param name="registrations">Registration delegates.</param>
+    /// <returns>The instance of <see cref="ExecutionThreadBootstrapper" />.</returns>
+    public ExecutionThreadBootstrapper WithRegistrations(params IEnumerable<Action<IAuthProvidersRegistry>> registrations)
+    {
+        _authProvidersRegistrations.AddRange(registrations);
         return this;
     }
 
@@ -314,9 +327,13 @@ public sealed class ExecutionThreadBootstrapper(ExecutionOptions? options = null
             ArrayFunctions.RegisterFunctions(_functionsManager);
             BlobFunctions.RegisterFunctions(_functionsManager);
         }
-        foreach (var registration in _registrations)
+        foreach (var registration in _functionsRegistrations)
         {
             registration.Invoke(_functionsManager);
+        }
+        foreach (var registration in _authProvidersRegistrations)
+        {
+            registration.Invoke(_authTokenManager.Providers);
         }
 
         // Load plugins.
